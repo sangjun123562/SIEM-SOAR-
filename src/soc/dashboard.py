@@ -1890,6 +1890,90 @@ def _page_shell(
     .inc-bar {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; }}
     .inc-bar .rule-actions {{ margin: 0; }}
     .inc-records {{ margin-top: 20px; }}
+    /* 사건 상세: 맨 위 한 문장 요약 → 왼쪽 '무슨 일이' · 오른쪽 '내가 할 일'(따라옴) → 맨 아래 증거 자료 탭 */
+    .dcrumb {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }}
+    .dhero {{ display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; margin-bottom: 14px; }}
+    .dsev {{ display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; color: var(--text-2); }}
+    .dsev i {{ width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }}
+    .dsev i.is-critical, .dsev i.is-high {{ background: var(--sev-high); }} .dsev i.is-medium {{ background: var(--warn); }}
+    .dhero h1 {{ margin: 0 0 6px; font-size: 21px; font-weight: 600; line-height: 1.35; letter-spacing: -0.02em; color: var(--text); }}
+    .dstory {{ margin: 0; max-width: 900px; font-size: 14px; line-height: 1.6; color: var(--text-2); }}
+    .dstory b {{ color: var(--text); font-weight: 600; }}
+    .dfacts {{ display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; font-size: 12.5px; color: var(--text-3); }}
+    .dfacts b {{ margin-left: 6px; font-weight: 500; color: var(--text); }}
+    .dstate {{ display: grid; justify-items: end; gap: 6px; min-width: 220px; text-align: right; }}
+    .dstate-badges {{ display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }}
+    .dstate-id {{ font-size: 11.5px; color: var(--text-3); }}
+    .dstate-title {{ max-width: 320px; font-size: 11.5px; color: var(--text-3); }}
+    .dcols {{ display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start; }}
+    .dleft, .dright {{ display: grid; gap: 14px; min-width: 0; }}
+    .dleft > .panel, .dright > .panel, .dright > section {{ margin-bottom: 0; }}
+    .dright {{ position: sticky; top: 16px; }}
+    .dsteps {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }}
+    .dstep {{ position: relative; padding-right: 12px; }}
+    .dstep:not(:last-child)::after {{ content: ""; position: absolute; top: 11px; left: 30px; right: 4px; height: 2px; background: var(--line); }}
+    .dstep-c {{ position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+      font-size: 12px; font-weight: 600; color: var(--text-3); background: var(--raised); border: 1px solid var(--line); }}
+    .dstep.is-done .dstep-c {{ color: var(--text); border-color: var(--text-3); }}
+    .dstep.is-now .dstep-c {{ color: var(--warn); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }}
+    .dstep b {{ display: block; margin-top: 8px; font-size: 13px; color: var(--text); }}
+    .dstep.is-todo b {{ color: var(--text-3); }}
+    .dstep > span:not(.dstep-c) {{ display: block; font-size: 12px; color: var(--text-3); }}
+    .dstep.is-now > span:not(.dstep-c) {{ color: var(--warn); }}
+    .dtl {{ list-style: none; margin: 0; padding: 0; }}
+    .dtl li {{ position: relative; display: grid; grid-template-columns: 118px 14px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 6px 0; }}
+    .dtl li::before {{ content: ""; position: absolute; left: 134px; top: 0; bottom: 0; width: 1px; background: var(--line); }}
+    .dtl li:first-child::before {{ top: 14px; }} .dtl li:last-child::before {{ bottom: calc(100% - 14px); }}
+    .tl-t {{ font-size: 12px; color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; padding-top: 1px; }}
+    .tl-t .muted, .tl-t small {{ display: none; }}
+    .tl-d {{ position: relative; z-index: 1; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--text-3); box-shadow: 0 0 0 3px var(--surface); }}
+    .tl-bad .tl-d {{ background: var(--sev-high); }} .tl-ok .tl-d {{ background: var(--ok); }}
+    .tl-alert .tl-d {{ background: var(--warn); }} .tl-act .tl-d {{ background: var(--accent); }}
+    .tl-x {{ font-size: 13px; color: var(--text); }}
+    .tl-x .ev-act {{ font-weight: 500; }}
+    .tl-x .ev-act::before {{ display: none !important; }}
+    .tl-x small {{ display: block; font-size: 12px; color: var(--text-3); }}
+    .tl-alert .tl-x {{ font-weight: 600; color: var(--warn); }}
+    .tl-src {{ margin-top: 2px; padding: 0 6px; font-size: 11px; color: var(--text-3); border: 1px solid var(--line); border-radius: 3px; }}
+    .dwhy {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }}
+    .dwhy > div {{ padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 5px; background: var(--bg); }}
+    .dwhy b {{ display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--text-3); }}
+    .dwhy p {{ margin: 0; font-size: 13px; color: var(--text); }}
+    .drec {{ margin: 0 0 12px; font-size: 13px; color: var(--text-2); }}
+    .drec b {{ color: var(--text); }}
+    .dact-form {{ display: grid; gap: 10px; }}
+    .dact-form .duration-presets {{ display: flex; flex-wrap: wrap; gap: 4px; }}
+    .dact-form .dur-preset-btn {{ min-height: 0; padding: 4px 9px; font-size: 12px; font-weight: 500; }}
+    .dact-mins {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-3); }}
+    .dact-mins input {{ width: 88px; height: 30px; padding: 4px 8px; text-align: center; font-variant-numeric: tabular-nums; }}
+    .dact-actor {{ font-size: 12.5px; color: var(--text-3); }}
+    .dact-actor input {{ width: 140px; height: 30px; }}
+    button.dact-go {{ width: 100%; min-height: 38px; font-size: 13.5px; font-weight: 600; }}
+    .dact .notice {{ margin: 12px 0 0; font-size: 12.5px; }}
+    .dact form[action$="/release"], .dact form[action$="/refresh"] {{ margin: 12px 8px 0 0 !important; }}
+    .dlinks a {{ display: flex; justify-content: space-between; padding: 5px 0; font-size: 12.5px; color: var(--text-2); text-decoration: none; border-top: 1px solid var(--line-soft); }}
+    .dlinks a:first-of-type {{ border-top: 0; }}
+    @media (hover: hover) {{ .dlinks a:hover {{ color: var(--text); }} }}
+    .devidence {{ margin-top: 14px; }}
+    .dtabs {{ display: flex; flex-wrap: wrap; gap: 2px; margin: -4px -18px 14px; padding: 0 18px; border-bottom: 1px solid var(--line); }}
+    .dtabs button {{ min-height: 0; padding: 9px 12px; font-size: 12.5px; font-weight: 500; color: var(--text-3); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }}
+    .dtabs button[aria-selected="true"] {{ color: var(--text); border-bottom-color: var(--text); }}
+    .dtabs button span {{ margin-left: 4px; color: var(--text-3); }}
+    .dtab-panel h2 {{ margin: 0 0 2px; font-size: 13.5px; }}
+    .dtab-panel > .panel-sub {{ margin-bottom: 10px; }}
+    .dtab-panel .panel {{ margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }}
+    @media (max-width: 1280px) {{
+      .dcols {{ grid-template-columns: minmax(0, 1fr); }}
+      .dright {{ position: static; }}
+    }}
+    @media (max-width: 760px) {{
+      .dhero {{ grid-template-columns: minmax(0, 1fr); }}
+      .dstate {{ justify-items: start; text-align: left; }}
+      .dsteps, .dwhy {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }}
+      .dtl li {{ grid-template-columns: 74px 14px minmax(0, 1fr); }}
+      .dtl li::before {{ left: 90px; }}
+      .tl-src {{ display: none; }}
+    }}
     /* 사건 화면 조치 대상: 좌우 2단(IP 청록 · 계정 파랑, 출처 색 규칙과 같음) + 상태 묶음 + 한 줄 행.
        두 카드는 높이를 맞추고, 양쪽 행은 같은 칸 폭을 써서 세로선이 맞는다. 색은 '조치 필요' 묶음에만 쓴다. */
     .tsum-row {{ display: flex; gap: 8px; flex-wrap: wrap; }}
@@ -2303,7 +2387,8 @@ def _page_shell(
       var sb = document.getElementById("socSearchBox");
       if (sb) {{
         var savedQ = "";
-        try {{ savedQ = sessionStorage.getItem("sentinel_search_" + window.location.pathname) || ""; }} catch (e) {{}}
+        // 주소에 ?q=가 있으면(사건 상세의 '관련 바로가기') 그 값으로 바로 걸러 보여 준다.
+        try {{ savedQ = new URLSearchParams(window.location.search).get("q") || sessionStorage.getItem("sentinel_search_" + window.location.pathname) || ""; }} catch (e) {{}}
         if (savedQ) {{
           sb.value = savedQ;
           searchTermSoc = savedQ.toLowerCase();
@@ -3480,30 +3565,41 @@ def _bk_donut(stats_map: dict[str, dict[str, Any]]) -> str:
     return f'<div class="bk-donut" id="bk-donut-src" data-donut="{_bk_json_attr({"items": items})}"></div>'
 
 
+def _fmt_kst_short(ts: Any) -> str:
+    dt = _parse_utc(ts)
+    if dt is None:
+        return "-"
+    kst = dt.astimezone(timezone(timedelta(hours=9)))
+    return f'<time datetime="{html.escape(str(ts))}" title="{html.escape(kst.strftime("%Y-%m-%d %H:%M:%S KST") + " · " + str(ts))}">{kst:%m-%d %H:%M:%S}</time>'
+
+
 def _render_incident_timeline(inc: IncidentView) -> str:
-    entries = [
-        (ev.event_ts_utc, _fmt_source_badge(ev.source), _fmt_event_type(ev.event_type, ev.outcome))
-        for ev in inc.evidence_events
-    ]
-    entries.append((inc.created_at_utc, "관제", "사건 등록"))
-    entries.extend(
-        (approval.approved_at_utc, "조치 승인", html.escape(approval.approved_by))
-        for approval in inc.approvals
-    )
-    rows = "".join(
-        f"<tr><td class='nowrap'>{_fmt_ts(stamp)}</td><td>{source}</td><td>{description}</td></tr>"
-        for stamp, source, description in sorted(
-            entries, key=lambda entry: _parse_utc(entry[0]) or datetime.min.replace(tzinfo=timezone.utc)
+    """사건 상세의 '무슨 일이 있었나': 근거 기록 · 경보 · 사건 등록 · 조치를 시간순 한 줄씩."""
+    esc = html.escape
+    rows: list[tuple[str, str, str, str, str]] = []  # (시각, 점 종류, 제목, 보조 설명, 출처)
+    for ev in inc.evidence_events:
+        who = " · ".join(v for v in (ev.username or "", ev.client_ip or "") if v)
+        code = f" · 응답 {ev.status_code}" if ev.status_code else ""
+        label = _fmt_event_type(ev.event_type, ev.outcome, show_code=False)
+        rows.append((ev.event_ts_utc, "bad" if ev.outcome == "failure" else "ok", label, esc(who + code), esc(ev.source.upper())))
+    for alert in inc.alerts:
+        rule = _DETECTION_RULES.get(alert.rule_id)
+        rows.append((alert.window_end_utc, "alert", esc(rule[0] if rule else alert.rule_name), f"탐지 규칙 발생 · {alert.failure_count}건 기준 충족", "관제"))
+    rows.append((inc.created_at_utc, "alert", "사건 등록", "관제 화면에 사건으로 올라옴", "관제"))
+    for approval in inc.approvals:
+        rows.append((approval.approved_at_utc, "act", "조치 승인", esc(f"{approval.approved_by} · {approval.target_ip}"), "조치"))
+    items = "".join(
+        f"<li class='tl-{kind}'><span class='tl-t'>{_fmt_kst_short(stamp)}</span><span class='tl-d'></span>"
+        f"<span class='tl-x'>{title}<small>{sub}</small></span><span class='tl-src'>{src}</span></li>"
+        for stamp, kind, title, sub, src in sorted(
+            rows, key=lambda r: _parse_utc(r[0]) or datetime.min.replace(tzinfo=timezone.utc)
         )
     )
     return f"""
-    <div class="panel">
-      <div class="panel-header"><h2>사건 타임라인</h2></div>
-      <table>
-        <thead><tr><th>시각</th><th>출처</th><th>내용</th></tr></thead>
-        <tbody>{rows}</tbody>
-      </table>
-    </div>
+    <section class="panel">
+      <h2>무슨 일이 있었나 <span class="panel-sub" style="display:inline">· 사건 타임라인, 시간순</span></h2>
+      <ul class="dtl">{items}</ul>
+    </section>
     """
 
 
@@ -7158,6 +7254,97 @@ def _render_investigation_panel(
     </section>"""
 
 
+def _incident_span(inc: IncidentView) -> tuple[datetime | None, datetime | None]:
+    stamps = [d for d in (_parse_utc(ev.event_ts_utc) for ev in inc.evidence_events) if d]
+    return (min(stamps), max(stamps)) if stamps else (None, None)
+
+
+def _fmt_span(start: datetime | None, end: datetime | None) -> str:
+    if not start or not end:
+        return ""
+    secs = int((end - start).total_seconds())
+    return "1초" if secs < 1 else _fmt_dur(secs)
+
+
+def _incident_headline(inc: IncidentView) -> str:
+    """사건 상세 제목: 무슨 일이 있었는지 한 문장으로."""
+    rule_ids = [a.rule_id for a in inc.alerts]
+    alert = inc.alerts[0] if inc.alerts else None
+    count = alert.failure_count if alert else len(inc.evidence_events)
+    user = inc.username or "계정"
+    ip = inc.target_ip or "여러 출발지"
+    users = sorted({ev.username for ev in inc.evidence_events if ev.username})
+    ips = sorted({ev.client_ip for ev in inc.evidence_events if ev.client_ip})
+    span = _fmt_span(*_incident_span(inc))
+    within = f" {span} 사이" if span else ""
+    if LOGIN_SOURCE_CHANGE_RULE_ID in rule_ids:
+        return f"{user} 계정이 로그인 실패 뒤 다른 IP에서 로그인에 성공했습니다"
+    if LOGIN_SUCCESS_REVIEW_RULE_ID in rule_ids:
+        return f"{user} 계정이 로그인 실패 뒤 같은 IP에서 로그인에 성공했습니다"
+    if AUTO_ACCOUNT_LOCK_RULE_ID in rule_ids:
+        return f"{user} 계정이 로그인 실패로 자동 잠겼습니다"
+    if LOGIN_SOURCE_DENIED_RULE_ID in rule_ids:
+        return f"허용되지 않은 단말({ip})에서 {user} 계정 로그인이 거부됐습니다"
+    if DOC_DENIED_RULE_ID in rule_ids:
+        return f"{user} 계정이 권한 밖 문서를{within} {count}번 열려다 거부됐습니다"
+    if ICMP_DENIAL_RULE_ID in rule_ids:
+        return f"{ip}에서 핑(ICMP) 요청이{within} {count}번 거부됐습니다"
+    if MULTI_SOURCE_RULE_ID in rule_ids:
+        return f"{user} 계정에 IP {len(ips)}곳에서 로그인 실패가 있었습니다"
+    if IP_MULTI_ACCOUNT_FAILURE_RULE_ID in rule_ids or MULTI_ACCOUNT_RULE_ID in rule_ids:
+        return f"{ip}에서 계정 {len(users)}개로 로그인 실패가{within} {len(inc.evidence_events)}번 있었습니다"
+    if LOGIN_FAILURE_RULE_ID in rule_ids or LOGIN_FAILURE_REVIEW_RULE_ID in rule_ids:
+        return f"{user} 계정에 로그인 실패가{within} {count}번 있었습니다"
+    return _title_parts(inc.title)[0] or inc.incident_id
+
+
+def _incident_story(inc: IncidentView) -> str:
+    """제목 아래 설명: 어디서 · 누가 · 언제, 그리고 무엇을 의심하는지(규칙의 주의 문구)."""
+    esc = html.escape
+    start, end = _incident_span(inc)
+    kst = timezone(timedelta(hours=9))
+    when = ""
+    if start and end:
+        when = f"{start.astimezone(kst):%m-%d %H:%M}" + ("" if start == end else f" ~ {end.astimezone(kst):%H:%M}") + " (한국시간)"
+    users = sorted({ev.username for ev in inc.evidence_events if ev.username})
+    parts = []
+    if inc.target_ip:
+        parts.append(f"<b class='mono'>{esc(inc.target_ip)}</b>에서")
+    if users:
+        parts.append(", ".join(f"<b>{esc(u)}</b>" for u in users[:4]) + (f" 외 {len(users) - 4}개" if len(users) > 4 else "") + " 계정으로")
+    if when:
+        parts.append(f"{when}에")
+    lead = " ".join(parts)
+    lead = f"{lead} 근거 기록 {len(inc.evidence_events)}건이 남았습니다." if lead else f"근거 기록 {len(inc.evidence_events)}건이 남았습니다."
+    cautions = []
+    for alert in inc.alerts:
+        rule = _DETECTION_RULES.get(alert.rule_id)
+        if rule and rule[3] and rule[3] not in cautions:
+            cautions.append(rule[3])
+    return lead + (" " + esc(" ".join(cautions[:2])) if cautions else "")
+
+
+def _incident_steps(inc: IncidentView) -> str:
+    """진행 상황 4단계: 기록 → 탐지 → 담당자 판단 → 조치·종결."""
+    start, end = _incident_span(inc)
+    kst = timezone(timedelta(hours=9))
+    when = f"{start.astimezone(kst):%m-%d %H:%M}" if start else "-"
+    acted = any(ap.status in ("applied", "released", "expired") for ap in inc.approvals)
+    closed = inc.review_state == "closed"
+    judging_done = closed or acted
+    steps = [
+        ("done", f"기록 {len(inc.evidence_events)}건", f"{when} 부터"),
+        ("done", f"탐지 경보 {len(inc.alerts)}건", "탐지 규칙 기준 충족"),
+        ("done" if judging_done else "now", "담당자 판단", "완료" if judging_done else "지금 이 단계"),
+        ("done" if closed else ("now" if acted else "todo"), "조치 · 종결",
+         "종결됨" if closed else ("조치함 · 종결 전" if acted else "아직 안 함")),
+    ]
+    return "".join(
+        f"<div class='dstep is-{state}'><span class='dstep-c'>{i}</span><b>{label}</b><span>{sub}</span></div>"
+        for i, (state, label, sub) in enumerate(steps, start=1)
+    )
+
+
 def render_incident_detail(
     inc: IncidentView,
     error_msg: str | None = None,
@@ -7265,9 +7452,9 @@ def render_incident_detail(
     if auth_enabled and not current_user:
         notices.append('<div class="notice">조치 승인 및 해제를 실행하려면 먼저 <a href="/login">로그인</a>해야 합니다.</div>')
     if not inc.block_rule_eligible:
-        notices.append('<div class="notice">조사용 사건입니다. 방화벽 차단을 승인할 수 없습니다.</div>')
+        notices.append('<div class="notice"><b>지금은 차단할 수 없습니다.</b> 조사용 사건입니다. 방화벽 차단을 승인할 수 없습니다. 기록과 계정을 확인하는 사건입니다.</div>')
     elif not inc.live_and_trusted_eligible:
-        notices.append('<div class="notice">합성(synthetic)·재생(replay) 또는 미신뢰 IP(client_ip_trusted=false) 근거에서는 실제 차단을 승인할 수 없습니다.</div>')
+        notices.append('<div class="notice"><b>지금은 차단할 수 없습니다.</b> 근거가 시험용(가상·재생) 기록이거나 신뢰 목록에 없는 IP라서 실제 방화벽 차단을 승인할 수 없습니다.</div>')
     gate_msg = "".join(notices)
     applied_rules = {a.rule_id: _DETECTION_RULES[a.rule_id] for a in inc.alerts if a.rule_id in _DETECTION_RULES}
     attack_rules = [rule for rule in applied_rules.values() if rule[2]]
@@ -7369,125 +7556,176 @@ def render_incident_detail(
         </form>
         """
 
+    preset_buttons = "".join(
+        f'<button type="button" class="dur-preset-btn{" is-active" if mins == 10 else ""}" data-mins="{mins}" '
+        f"onclick=\"this.form.duration_minutes.value='{mins}';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');"
+        f"for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);\" {disabled_attr}>{label}</button>"
+        for mins, label in ((10, "10분"), (30, "30분"), (60, "1시간"), (360, "6시간"), (1440, "24시간"), (10080, "7일"), (MAX_BLOCK_MINUTES, "30일(최대)"))
+    )
+    if can_approve:
+        recommend = f'<p class="drec">추천: <b>{esc(inc.target_ip)}</b>을 짧게(10분) 차단한 뒤, 관련 계정 사용자에게 본인 시도였는지 확인하세요.</p>'
+    else:
+        recommend = '<p class="drec">이 사건은 기록 확인이 목적입니다. 아래 증거와 관련 계정을 확인한 뒤 검토 기록을 남기세요.</p>'
     action_panel = f"""
-    <div class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>게이트웨이 IP 차단</h2>
-          <div class="panel-sub">신뢰할 수 있는 실시간 기록을 확인한 뒤 보안팀이 승인하면 해당 IP를 차단합니다.</div>
-        </div>
-      </div>
+    <section class="panel dact">
+      <h2>지금 할 일 <span class="panel-sub" style="display:inline">· 게이트웨이 IP 차단</span></h2>
+      {recommend}
+      <form method="post" action="/incidents/{esc(inc.incident_id)}/approve" class="dact-form" onsubmit="return confirmLongBlock(this)">
+        {csrf_hidden}
+        <div class="dact-actor">{actor_input}</div>
+        <span class="duration-presets" aria-label="차단 시간 빠른 선택">{preset_buttons}</span>
+        <label class="dact-mins">직접 입력(분, 최대 {MAX_BLOCK_MINUTES:,}분/30일) <input type="number" name="duration_minutes" value="10" min="1" max="{MAX_BLOCK_MINUTES}" oninput="var btns=this.form.querySelectorAll('.dur-preset-btn');for(var j=0;j<btns.length;j++){{btns[j].classList.toggle('is-active',btns[j].dataset.mins===this.value);}}" required {disabled_attr} /></label>
+        <button type="submit" class="dact-go" {disabled_attr}>IP 차단 승인</button>
+      </form>
       {gate_msg}
-      <div class="pop-actions" style="margin-bottom:0;display:inline-flex;max-width:100%;">
-        <div class="pop-actions-main">
-          <form method="post" action="/incidents/{esc(inc.incident_id)}/approve" class="pop-form" onsubmit="return confirmLongBlock(this)">
-            {csrf_hidden}
-            {actor_input}
-            <label>차단 유지 시간(분, 최대 {MAX_BLOCK_MINUTES:,}분/30일) <input type="number" name="duration_minutes" value="10" min="1" max="{MAX_BLOCK_MINUTES}" oninput="var btns=this.form.querySelectorAll('.dur-preset-btn');for(var j=0;j<btns.length;j++){{btns[j].classList.toggle('is-active',btns[j].dataset.mins===this.value);}}" required {disabled_attr} style="width:88px;padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums;" /></label>
-            <span class="duration-presets" aria-label="차단 시간 빠른 선택">
-              <button type="button" class="dur-preset-btn is-active" data-mins="10" onclick="this.form.duration_minutes.value='10';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>10분</button>
-              <button type="button" class="dur-preset-btn" data-mins="30" onclick="this.form.duration_minutes.value='30';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>30분</button>
-              <button type="button" class="dur-preset-btn" data-mins="60" onclick="this.form.duration_minutes.value='60';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>1시간</button>
-              <button type="button" class="dur-preset-btn" data-mins="360" onclick="this.form.duration_minutes.value='360';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>6시간</button>
-              <button type="button" class="dur-preset-btn" data-mins="1440" onclick="this.form.duration_minutes.value='1440';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>24시간</button>
-              <button type="button" class="dur-preset-btn" data-mins="10080" onclick="this.form.duration_minutes.value='10080';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>7일</button>
-              <button type="button" class="dur-preset-btn" data-mins="{MAX_BLOCK_MINUTES}" onclick="this.form.duration_minutes.value='{MAX_BLOCK_MINUTES}';var bs=this.parentElement.querySelectorAll('.dur-preset-btn');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('is-active',bs[j]===this);" {disabled_attr}>30일(최대)</button>
-            </span>
-            <button type="submit" {disabled_attr}>{_svg_icon("shield_off", "currentColor", 13)} 시험 단말 차단 승인</button>
-          </form>
-          {release_html}
-        </div>
-      </div>
+      {release_html}
       {_block_scope_note(inc.target_ip) if can_approve else ""}
       {effect_summary}
-      <h3 class="pop-h" style="margin:20px 0 10px;">승인 · 게이트웨이 조치 이력</h3>
-      <table>
-        <thead>{_approval_head()}</thead>
-        <tbody>{approval_rows}</tbody>
-      </table>
-    </div>
+    </section>
     """
     if inc.is_login_source_denial:
         action_panel = _render_login_access_panel(inc, login_access_state, login_access_note, current_user, csrf_token)
     elif inc.has_account_lock_rule:
         action_panel = _render_account_lock_panel(inc, account_lock_state, account_lock_note, current_user, csrf_token)
 
+    # 관련 기록 바로가기
+    links = []
+    if inc.target_ip:
+        q = urllib.parse.quote(inc.target_ip)
+        links.append(f'<a href="/events?q={q}">{esc(inc.target_ip)}의 다른 기록 보기 <span>→</span></a>')
+    if inc.username:
+        links.append(f'<a href="/logs/erp?q={urllib.parse.quote(inc.username)}">{esc(inc.username)}의 최근 로그인 보기 <span>→</span></a>')
+    for rule_id in applied_rules:
+        links.append(f'<a href="{_detection_rule_url(rule_id)}">탐지 기준: {esc(applied_rules[rule_id][0])} <span>→</span></a>')
+    related_links = f'<section class="panel dlinks"><h2>관련 바로가기</h2>{"".join(links)}</section>' if links else ""
+
+    # 왜 탐지했나: 규칙마다 기준 · 이번 사건 · 주의
+    why_rows = "".join(
+        f"<div class='dwhy'><div><b>기준</b><p>{esc(_DETECTION_RULES[a.rule_id][1])}</p></div>"
+        f"<div><b>이번 사건</b><p>{a.failure_count}{failure_labels.get(a.rule_id, '회 연속 실패')}</p></div>"
+        f"<div><b>주의</b><p>{esc(_DETECTION_RULES[a.rule_id][3])}</p></div></div>"
+        for a in inc.alerts if a.rule_id in _DETECTION_RULES
+    )
+    why_panel = f"""
+    <section class="panel">
+      <h2>왜 탐지했나</h2>
+      {why_rows}
+      {attack_summary}
+    </section>"""
+
+    severity = _incident_severity(inc)
+    sev_label = _INCIDENT_SEVERITIES.get(severity, "")
+    technique = " · ".join(f"MITRE {esc(rule[2])}" for rule in attack_rules)
+    start, end = _incident_span(inc)
+    facts = [("출발지", f"<b class='mono'>{esc(inc.target_ip or '여러 출발지')}</b>"),
+             ("계정", f"<b>{_fmt_user_badge(inc.username) if inc.username else ('계정명 없음' if inc.is_login_source_denial else '여러 계정')}</b>"),
+             ("처음", f"<b>{_fmt_kst_short(start.isoformat()) if start else '-'}</b>"),
+             ("근거 기록", f"<b>{len(inc.evidence_events)}건</b>"),
+             ("연결된 기록", f"<b>{len(inc.correlations)}건</b>")]
+    facts_html = "".join(f"<span>{k}{v}</span>" for k, v in facts)
+
+    tabs = [
+        ("incident-evidence", "근거 기록", len(inc.evidence_events), f"""
+          <h2>근거 이벤트</h2>
+          <div class="panel-sub">탐지의 근거가 된 기록입니다. 원본 ID를 누르면 원본 로그로 이동합니다.</div>
+          <table>
+            <thead><tr><th>기록 ID</th><th>출처</th><th>결과</th><th>발생 시각</th><th>요청 ID</th><th>계정</th><th>접속 IP</th><th>수집 방식</th><th>원본 ID</th></tr></thead>
+            <tbody>{ev_rows}</tbody>
+          </table>"""),
+        ("incident-alerts", "탐지 경보", len(inc.alerts), f"""
+          <h2>탐지 경보</h2>
+          <div class="panel-sub">이 사건을 만든 탐지 규칙과 시간 범위</div>
+          <table>
+            <thead><tr><th>경보 ID</th><th>규칙 ID</th><th>규칙 이름</th><th>횟수</th><th>탐지 시간 범위</th></tr></thead>
+            <tbody>{alert_rows}</tbody>
+          </table>"""),
+        ("incident-correlation", "연결된 기록", len(inc.correlations), f"""
+          <h2>연결된 기록 · 3계층 상관 분석</h2>
+          <div class="chain">
+            <span class="chain-step"><span class="d source-erp"></span> ERP 인증 기록 <b>{len(inc.evidence_events)}건</b></span>
+            <span class="chain-arrow">요청 ID 정확 일치 →</span>
+            <span class="chain-step"><span class="d source-caddy"></span> 웹 프록시(Caddy) 요청 <b>{sum(1 for c in inc.correlations if c.link_type == "request_id_exact")}건</b></span>
+            <span class="chain-arrow">IP · 포트 · 시각 근접 후보 →</span>
+            <span class="chain-step"><span class="d source-gateway"></span> 게이트웨이 접속 <b>{sum(1 for c in inc.correlations if c.link_type == "gateway_candidate")}건</b> <em>단정 금지</em></span>
+          </div>
+          <table>
+            <thead><tr><th>연결 유형</th><th>기록 ID</th><th>연결 근거</th><th>원본 ID</th></tr></thead>
+            <tbody>{corr_rows}</tbody>
+          </table>"""),
+        ("incident-raw-logs", "원본 로그", len(inc.raw_logs_by_id), f"""
+          <h2>원본 로그</h2>
+          <div class="panel-sub">수집한 그대로의 JSON과 파일 위치(바이트 오프셋)입니다.</div>
+          {raw_blocks}"""),
+        ("incident-actions", "조치 이력", len(inc.approvals), f"""
+          <h2>승인 · 게이트웨이 조치 이력</h2>
+          <table>
+            <thead>{_approval_head()}</thead>
+            <tbody>{approval_rows}</tbody>
+          </table>"""),
+        ("incident-release", "해제 이력", len(release_audit_rows or []), release_audit_panel(release_audit_rows or [])),
+    ]
+    tab_buttons = "".join(
+        f'<button type="button" role="tab" data-dtab="{tid}" aria-selected="{"true" if i == 0 else "false"}">{label} <span>{n}</span></button>'
+        for i, (tid, label, n, _) in enumerate(tabs)
+    )
+    tab_panels = "".join(
+        f'<div class="dtab-panel" id="{tid}" role="tabpanel"{"" if i == 0 else " hidden"}>{content}</div>'
+        for i, (tid, _, _, content) in enumerate(tabs)
+    )
+
     body = f"""
-    <div style="margin-bottom:14px;"><a href="/incidents" class="btn-ghost">{_svg_icon("arrow_right", "currentColor", 13).replace("<svg ", '<svg style="transform:rotate(180deg)" ', 1)} 사건 목록</a></div>
+    <div class="dcrumb"><a href="/incidents" class="btn-ghost">{_svg_icon("arrow_right", "currentColor", 13).replace("<svg ", '<svg style="transform:rotate(180deg)" ', 1)} 사건 목록</a></div>
     {err_html}
 
-    <div class="panel">
-      <div class="detail-head">
-        <h1>{esc(_title_parts(inc.title)[0])}</h1>{_title_en_tag(_title_parts(inc.title)[1])}
-        {response_badge}
-        {attack_badges}
-        {applied_link}
+    <section class="dhero">
+      <div>
+        <div class="dsev"><i class="is-{esc(severity or 'low')}"></i>심각도 {esc(sev_label or '-')}{(' · ' + technique) if technique else ''}</div>
+        <h1>{esc(_incident_headline(inc))}</h1>
+        <p class="dstory">{_incident_story(inc)}</p>
+        <div class="dfacts">{facts_html}</div>
       </div>
-      <div class="panel-sub" style="margin:6px 0 16px;"><code>{esc(inc.incident_id)}</code> · ERP · Caddy · Gateway 상관 추적과 담당자 승인 조치</div>
-      <div class="pop-stats" style="margin-bottom:0;">
-        <div class="pop-stat"><div class="k">출발지 IP</div><div class="v mono">{esc(inc.target_ip or '여러 출발지')}</div></div>
-        <div class="pop-stat"><div class="k">관련 계정</div><div class="v">{_fmt_user_badge(inc.username) if inc.username else ('계정명 없음' if inc.is_login_source_denial else '여러 계정')}</div></div>
-        <div class="pop-stat"><div class="k">근거 · 상관 연결</div><div class="v">{len(inc.evidence_events)}건 · {len(inc.correlations)}건</div></div>
-        <div class="pop-stat"><div class="k">사건 생성</div><div class="v" style="font-size:14px;line-height:1.5;overflow-wrap:anywhere;">{_fmt_ts(inc.created_at_utc)}</div></div>
+      <div class="dstate">
+        <div class="dstate-badges">{response_badge}{_review_badge(inc)}</div>
+        <div class="dstate-id"><code>{esc(inc.incident_id)}</code></div>
       </div>
-      {attack_summary}
+    </section>
+
+    <div class="dcols">
+      <div class="dleft">
+        <section class="panel"><h2>진행 상황</h2><div class="dsteps">{_incident_steps(inc)}</div></section>
+        {_render_incident_timeline(inc)}
+        {followup_panel}
+        {why_panel}
+        {_case_time_panel(inc)}
+      </div>
+      <div class="dright">
+        {action_panel}
+        {_render_investigation_panel(inc, review_related or [], current_user, csrf_token)}
+        {related_links}
+      </div>
     </div>
 
-    {_case_time_panel(inc)}
-    {_render_investigation_panel(inc, review_related or [], current_user, csrf_token)}
-    {action_panel}
-
-    {followup_panel}
-
-    {_render_incident_timeline(inc)}
-
-    <div class="panel" id="incident-alerts">
-      <div class="panel-header"><div><h2>탐지 경보</h2><div class="panel-sub">이 사건을 만든 탐지 규칙과 시간창</div></div></div>
-      <table>
-        <thead><tr><th>경보 ID</th><th>규칙 ID</th><th>규칙명</th><th>실패 횟수</th><th>탐지 시간창</th></tr></thead>
-        <tbody>{alert_rows}</tbody>
-      </table>
-    </div>
-
-    <div class="panel" id="incident-evidence">
-      <div class="panel-header"><div><h2>근거 이벤트</h2><div class="panel-sub">경보의 근거가 된 정규화 이벤트와 원본 raw_id</div></div></div>
-      <table>
-        <thead><tr><th>event_id</th><th>출처</th><th>결과</th><th>발생 시각</th><th>request_id</th><th>계정명</th><th>client_ip</th><th>수집 모드</th><th>원본 raw_id</th></tr></thead>
-        <tbody>{ev_rows}</tbody>
-      </table>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>3계층 상관 분석</h2>
-          <div class="panel-sub">ERP 인증 기록과 정확히 일치하는 Caddy 요청, 시각 · IP가 가까운 게이트웨이 트래픽 후보</div>
-        </div>
-      </div>
-      <div class="chain">
-        <span class="chain-step"><span class="d source-erp"></span> ERP 인증 기록 <b>{len(inc.evidence_events)}건</b></span>
-        <span class="chain-arrow"><code>request_id</code> 정확 일치 →</span>
-        <span class="chain-step"><span class="d source-caddy"></span> Caddy 웹 요청 <b>{sum(1 for c in inc.correlations if c.link_type == "request_id_exact")}건</b></span>
-        <span class="chain-arrow">IP · 포트 · 시각 근접 후보 →</span>
-        <span class="chain-step"><span class="d source-gateway"></span> 게이트웨이 접속 <b>{sum(1 for c in inc.correlations if c.link_type == "gateway_candidate")}건</b> <em>단정 금지</em></span>
-      </div>
-      <table>
-        <thead><tr><th>연결 유형</th><th>event_id</th><th>상관 분석 근거 설명</th><th>원본 raw_id</th></tr></thead>
-        <tbody>{corr_rows}</tbody>
-      </table>
-    </div>
-
-    <details class="panel" id="incident-raw-logs">
-      <summary>
-        <div>
-          <h2>원본 로그 (raw_logs)</h2>
-          <div class="panel-sub">정규화 전에 수집한 원본 JSON 페이로드와 바이트 오프셋 증거</div>
-        </div>
-      </summary>
-      {raw_blocks}
-    </details>
+    <section class="panel devidence">
+      <div class="dtabs" role="tablist" aria-label="증거 자료">{tab_buttons}</div>
+      {tab_panels}
+    </section>
+    <script>(function(){{
+      // 증거 자료 탭. 주소의 #(예: #incident-raw-logs, #raw-…)가 가리키는 내용이 숨은 탭 안에 있으면 그 탭을 연다.
+      var btns=document.querySelectorAll("[data-dtab]");
+      function show(id){{
+        btns.forEach(function(b){{b.setAttribute("aria-selected",String(b.dataset.dtab===id));}});
+        document.querySelectorAll(".dtab-panel").forEach(function(p){{p.hidden=p.id!==id;}});
+      }}
+      btns.forEach(function(b){{b.addEventListener("click",function(){{show(b.dataset.dtab);}});}});
+      function follow(){{
+        if(!location.hash)return;
+        var t=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        var panel=t&&t.closest(".dtab-panel");
+        if(panel){{show(panel.id);t.scrollIntoView({{block:"start"}});}}
+      }}
+      addEventListener("hashchange",follow);follow();
+    }})();</script>
     """
-    body += release_audit_panel(release_audit_rows or [])
     return _page_shell(f"사건 {inc.incident_id}", body, current_user=current_user, auth_enabled=auth_enabled, active_path=f"/incidents/{inc.incident_id}", csrf_token=csrf_token)
 
 

@@ -514,7 +514,7 @@ class InvestigationDetectorTests(unittest.TestCase):
         page = render_incident_detail(incident, current_user="operator", auth_enabled=True).decode()
         self.assertIn(summary, page)
         self.assertIn(evidence_text, page)
-        disabled_approve = r'<button type="submit" disabled[^>]*>(?:<svg[^>]*>.*?</svg>\s*)?시험 단말 차단 승인'
+        disabled_approve = r'<button type="submit"[^>]*disabled[^>]*>IP 차단 승인'
 
         overview = render_incident_list(
             DashboardStore([incident]), current_user="operator", auth_enabled=True,
@@ -527,12 +527,12 @@ class InvestigationDetectorTests(unittest.TestCase):
             self.assertEqual(incident.lockable_account, "alice")
             self.assertIn("ERP 계정 잠금", page)
             self.assertIn("계정 잠금", overview)
-            self.assertNotIn("시험 단말 차단 승인", page)
+            self.assertNotIn("IP 차단 승인", page)
         else:
             self.assertIn("조사용 사건입니다", page)
             self.assertIn("탐지 검토", overview)
             self.assertRegex(page, disabled_approve)
-            self.assertNotIn("시험 단말 차단 승인", overview)
+            self.assertNotIn("IP 차단 승인", overview)
         if incident.alerts[0].rule_id == LOGIN_SUCCESS_REVIEW_RULE_ID:
             self.assertIn("주의 · 반복 실패 후 로그인 성공", page)
             self.assertIn("로그인 성공", page)
