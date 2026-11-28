@@ -956,7 +956,8 @@ def _page_shell(
     }}
 
     /* ----- 본문 / 상단바 ----- */
-    main.content {{ flex: 1; min-width: 0; padding: 20px 32px 48px; max-width: 1480px; margin: 0 auto; }}
+    /* 본문 폭: 관제 화면은 표·그래프를 훑는 화면이라 넓게 쓴다. 1920 모니터에선 거의 꽉 차고, 그보다 큰 화면에서만 1760px로 묶는다 */
+    main.content {{ flex: 1; min-width: 0; padding: 20px 28px 48px; max-width: 1760px; margin: 0 auto; }}
     .topbar {{
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
       padding-bottom: 16px; margin-bottom: 20px;
@@ -1876,6 +1877,96 @@ def _page_shell(
     .log-source-tbl td .cell-sub {{ font-size: 11px !important; color: var(--text-3); margin-top: 1px !important; }}
     .log-source-tbl th.raw-col, .log-source-tbl td.raw-col {{ width: 140px; text-align: right; white-space: nowrap; }}
     .log-source-tbl td button.id-copy-chip {{ font-size: 11.5px; color: var(--text-3); white-space: nowrap; }}
+    /* 사건·권한 부여 표: 행 전체 색칠을 없애고 얇은 띠만 남김, 상태 칩은 테두리만, 차단·잠금 버튼은 연한 윤곽선, 사유 입력칸은 잘리지 않게 */
+    tr.row-locked > td, tr.row-suspect > td, tr.row-allow > td {{ background: transparent; }}
+    tr.row-locked > td:first-child {{ box-shadow: inset 2px 0 0 rgb(from var(--sev-high) r g b / 0.6); }}
+    tr.row-suspect > td:first-child {{ box-shadow: inset 2px 0 0 rgb(from var(--warn) r g b / 0.6); }}
+    tr.row-allow > td:first-child {{ box-shadow: inset 2px 0 0 rgb(from var(--ok) r g b / 0.5); }}
+    td .badge.b-locked, td .badge.b-suspect, td .badge.b-allow {{ background: transparent !important; font-weight: 500; }}
+    button.action-btn-sm:not(.btn-emerald):not(.secondary) {{ background: rgb(var(--danger-rgb) / 0.08); color: var(--danger); border: 1px solid rgb(var(--danger-rgb) / 0.4); font-weight: 500; }}
+    @media (hover: hover) {{ button.action-btn-sm:not(.btn-emerald):not(.secondary):hover:not(:disabled) {{ background: rgb(var(--danger-rgb) / 0.16); filter: none; }} }}
+    .action-inline-form .action-reason-input {{ width: 150px !important; }}
+    /* 사건 보드: 가로 줄 = 대상 종류(IP 청록 · 계정 파랑, 출처 색 규칙과 같음), 세로 칸 = 상태. 페이지는 스크롤되지 않고 칸 안에서만 스크롤 */
+    .inc-bar {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; }}
+    .inc-bar .rule-actions {{ margin: 0; }}
+    .inc-records {{ margin-top: 20px; }}
+    /* 사건 화면 조치 대상: 좌우 2단(IP 청록 · 계정 파랑, 출처 색 규칙과 같음) + 상태 묶음 + 한 줄 행.
+       두 카드는 높이를 맞추고, 양쪽 행은 같은 칸 폭을 써서 세로선이 맞는다. 색은 '조치 필요' 묶음에만 쓴다. */
+    .tsum-row {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+    .tsum {{ display: inline-flex; align-items: baseline; gap: 6px; min-height: 0; padding: 3px 10px; border: 1px solid var(--line); border-radius: 4px;
+      background: transparent; color: var(--text-3); font-size: 12px; font-weight: 500; }}
+    .tsum b {{ font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }}
+    .tsum.is-need b {{ color: var(--sev-high); }}
+    @media (hover: hover) {{ .tsum:hover {{ border-color: var(--text-3); background: var(--surface); filter: none; }} }}
+    .tboard {{ --lane-ip: var(--source-gateway); --lane-acct: var(--source-erp);
+      --trow-cols: 8px 172px minmax(0, 1fr) 104px 56px 132px; margin-bottom: 4px; }}
+    .tsplit {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }}
+    .tside {{ display: flex; flex-direction: column; min-width: 0; padding-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }}
+    .tside.is-ip {{ border-top: 2px solid var(--lane-ip); }}
+    .tside.is-account {{ border-top: 2px solid var(--lane-acct); }}
+    .tside-head {{ display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-bottom: 1px solid var(--line); }}
+    .tside-head b {{ font-size: 14px; color: var(--text); }}
+    .tside-head .tboard-count {{ margin-left: auto; font-size: 12px; color: var(--text-3); }}
+    .tboard-icon {{ display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; }}
+    .tside.is-ip .tboard-icon {{ color: var(--lane-ip); background: color-mix(in srgb, var(--lane-ip) 15%, transparent); }}
+    .tside.is-account .tboard-icon {{ color: var(--lane-acct); background: color-mix(in srgb, var(--lane-acct) 15%, transparent); }}
+    .tgrp {{ margin: 10px 10px 0; border-radius: 5px; }}
+    .tgrp-h {{ display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer; user-select: none; }}
+    .tgrp-h svg {{ width: 13px; height: 13px; flex: none; }}
+    .tgrp-h b {{ font-variant-numeric: tabular-nums; color: var(--text); }}
+    .tgrp-mean {{ font-size: 11.5px; font-weight: 400; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .tgrp-tog {{ margin-left: auto; font-size: 11.5px; font-weight: 400; color: var(--text-3); }}
+    .tgrp-tog::after {{ content: "접기"; }}
+    .tgrp.closed .tgrp-tog::after {{ content: "펼치기"; }}
+    .tgrp.closed .trow {{ display: none; }}
+    .tgrp.is-empty .tgrp-h {{ cursor: default; color: var(--text-3); }}
+    .tgrp.is-empty .tgrp-h b {{ color: var(--text-3); }}
+    .tgrp.is-need:not(.is-empty) {{ padding-bottom: 4px; background: color-mix(in srgb, var(--sev-high) 5%, transparent); box-shadow: inset 2px 0 0 color-mix(in srgb, var(--sev-high) 60%, transparent); }}
+    .tgrp.is-need:not(.is-empty) .tgrp-h {{ color: var(--text); }}
+    .tgrp.is-need:not(.is-empty) .tgrp-h b, .tgrp.is-need:not(.is-empty) .tgrp-h svg {{ color: var(--sev-high); }}
+    .tgrp.is-watch .tgrp-h svg {{ color: var(--text-3); }}
+    .trow-line {{ display: grid; grid-template-columns: var(--trow-cols); align-items: center; gap: 10px; height: 34px; padding: 0 8px; border-radius: 4px; cursor: pointer; }}
+    @media (hover: hover) {{ .trow-line:hover {{ background: rgb(var(--text-rgb) / 0.04); }} }}
+    .trow-line:focus-visible {{ outline: 2px solid var(--accent); outline-offset: -2px; }}
+    .trow.open .trow-line {{ background: rgb(var(--text-rgb) / 0.06); border-radius: 4px 4px 0 0; }}
+    .tcard-dot {{ width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }}
+    .tcard-dot.is-high {{ background: var(--sev-high); }} .tcard-dot.is-mid {{ background: var(--warn); }}
+    .trow-who {{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text); }}
+    .trow-who small {{ margin-left: 5px; font-size: 11.5px; font-weight: 400; color: var(--text-3); }}
+    .trow-who code.ip {{ font-size: 12.5px; font-weight: 600 !important; color: var(--text); background: none; border: 0; padding: 0; }}
+    .tcard-tag {{ margin-left: 6px; font-size: 10.5px; font-weight: 400; color: var(--text-3); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }}
+    .trow-what {{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-2); }}
+    .trow-st {{ font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .tgrp.is-need .trow-st {{ color: var(--warn); }}
+    .tgrp.is-active .trow-st {{ color: var(--text); }}
+    .trow-tm {{ font-size: 11.5px; color: var(--text-3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+    .trow-act {{ display: flex; justify-content: flex-end; }}
+    form.tquick {{ display: inline-flex; align-items: center; gap: 4px; margin: 0; }}
+    form.tquick select {{ height: 26px; min-height: 26px; width: 66px !important; padding: 0 2px 0 6px; font-size: 12px; }}
+    button.tquick-go {{ min-height: 0; height: 26px; min-width: 44px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 4px;
+      background: transparent; color: var(--text-2); border: 1px solid var(--line); }}
+    button.tquick-go.is-danger {{ color: var(--sev-high); border-color: color-mix(in srgb, var(--sev-high) 45%, transparent); background: color-mix(in srgb, var(--sev-high) 8%, transparent); }}
+    button.tquick-go.is-ok {{ color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }}
+    @media (hover: hover) {{ button.tquick-go:hover:not(:disabled) {{ filter: brightness(1.15); }} }}
+    .trow-more {{ display: none; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; min-height: 40px;
+      padding: 4px 8px 6px 212px; border-radius: 0 0 4px 4px; background: rgb(var(--text-rgb) / 0.06); font-size: 12.5px; color: var(--text-2); }}
+    .trow.open .trow-more {{ display: flex; }}
+    .tcard-act input[type=text] {{ width: 120px !important; height: 28px; min-height: 28px; padding: 2px 8px; font-size: 12px; }}
+    .tcard-note {{ display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-3); }}
+    .tcard-note b {{ font-weight: 600; color: var(--text-2); }}
+    .tcard-meta {{ font-size: 12px; color: var(--text-3); }}
+    .tcard-meta a {{ color: var(--text-3); text-decoration: underline; text-underline-offset: 2px; }}
+    .tcard-act form {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }}
+    .tcard-act input[type=number], .tcard-act select {{ height: 28px; min-height: 28px; padding: 2px 6px; font-size: 12px; }}
+    .tcard-act input[type=number] {{ width: 58px; }}
+    .tcard-act .ip-block-period {{ display: inline-flex; gap: 4px; }}
+    .tcard-act button {{ min-height: 28px; padding: 3px 12px; font-size: 12px; }}
+    @media (max-width: 1280px) {{ .tsplit {{ grid-template-columns: minmax(0, 1fr); }} }}
+    @media (max-width: 700px) {{
+      .tboard {{ --trow-cols: 8px minmax(0, 1fr) auto 52px; }}
+      .trow-what, .trow-tm {{ display: none; }}
+      .trow-more {{ padding-left: 26px; }}
+    }}
     /* 로그 소스 '시간별 수치 · 로그 조회' 펼침 표: 24~168행이라 한 행을 낮게 */
     .src-hourly table th {{ padding: 6px 12px; font-size: 12px; }}
     .src-hourly table td {{ padding: 3px 12px; line-height: 1.3; font-size: 12.5px; font-variant-numeric: tabular-nums; }}
@@ -2198,6 +2289,16 @@ def _page_shell(
         done();
       }}
     }}
+    (function() {{
+      var saved = null;
+      try {{ saved = JSON.parse(sessionStorage.getItem("socAutoScroll") || "null"); sessionStorage.removeItem("socAutoScroll"); }} catch (e) {{}}
+      if (!saved || saved.p !== location.pathname + location.search) return;
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      window.socRestoringScroll = true;
+      window.addEventListener("load", function() {{
+        requestAnimationFrame(function() {{ window.scrollTo({{top: saved.y, behavior: "instant"}}); window.socRestoringScroll = false; }});
+      }});
+    }})();
     window.addEventListener("DOMContentLoaded", function() {{
       var sb = document.getElementById("socSearchBox");
       if (sb) {{
@@ -2219,6 +2320,8 @@ def _page_shell(
       if (autoRefreshMs > 0) {{
         setInterval(function() {{
           if (!isAutoRefreshPaused()) {{
+            // 자동 갱신 직전 스크롤 위치를 남겨 두고, 새 화면의 높이 계산(보드 등)이 끝난 뒤 그 자리로 되돌린다.
+            try {{ sessionStorage.setItem("socAutoScroll", JSON.stringify({{p: location.pathname + location.search, y: window.scrollY}})); }} catch (e) {{}}
             window.location.reload();
           }}
         }}, autoRefreshMs);
@@ -3949,8 +4052,8 @@ def _login_failure_panel(
         if latest else ""
     )
 
-    w, h = 560, 150
-    ml, mr, mt, mb = 34, 18, 14, 26
+    w, h = 880, 210
+    ml, mr, mt, mb = 40, 20, 16, 30
     pw, ph = w - ml - mr, h - mt - mb
     ymax = max(DEFAULT_THRESHOLD + 1, max(fails))
     slot = pw / n
@@ -3966,12 +4069,12 @@ def _login_failure_panel(
         for a, b in night_bands(boundaries[0], boundaries[-1]):
             parts.append(
                 f'<rect x="{ml + a * pw:.2f}" y="{mt}" width="{(b-a)*pw:.2f}" height="{ph}" fill="rgb(var(--text-rgb) / 0.06)" pointer-events="none"><title>심야 23:00–07:00 KST</title></rect>'
-                f'<text x="{ml + a * pw + 4:.2f}" y="{mt + 10}" font-size="9" pointer-events="none" style="fill:var(--text-3)">심야</text>'
+                f'<text x="{ml + a * pw + 5:.2f}" y="{mt + 12}" font-size="11" pointer-events="none" style="fill:var(--text-3)">심야</text>'
             )
     for tick in sorted({0, ymax // 2, ymax}):
         parts.append(
             f'<line x1="{ml}" x2="{w - mr}" y1="{y_of(tick):.1f}" y2="{y_of(tick):.1f}" stroke="var(--line-soft)" stroke-width="1"/>'
-            f'<text x="{ml - 6}" y="{y_of(tick) + 4:.1f}" text-anchor="end" font-size="9.5" style="fill:var(--text-3)">{tick}</text>'
+            f'<text x="{ml - 6}" y="{y_of(tick) + 4:.1f}" text-anchor="end" font-size="11" style="fill:var(--text-3)">{tick}</text>'
         )
     step = max(1, (n + 5) // 6)
     x_indices = list(range(0, n, step))
@@ -3979,7 +4082,7 @@ def _login_failure_panel(
         x_indices.append(n - 1)
     for i in x_indices:
         parts.append(
-            f'<text x="{ml + i * slot + slot / 2:.1f}" y="{h - 7}" text-anchor="middle" font-size="9.5" style="fill:var(--text-3)">{boundaries[i].strftime(tick_format)}</text>'
+            f'<text x="{ml + i * slot + slot / 2:.1f}" y="{h - 7}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">{boundaries[i].strftime(tick_format)}</text>'
         )
     for i in range(n):
         x = ml + i * slot
@@ -4012,11 +4115,11 @@ def _login_failure_panel(
         'stroke="var(--text-3)" stroke-width="1" stroke-dasharray="3 4" pointer-events="none"/>'
         f'<line x1="{ml}" x2="{w - mr}" y1="{threshold_y:.1f}" y2="{threshold_y:.1f}" '
         'stroke="transparent" stroke-width="9" pointer-events="stroke"/>'
-        f'<text x="{w - mr - 2}" y="{threshold_y - 3:.1f}" text-anchor="end" font-size="9" pointer-events="none" style="fill:var(--text-3)">기준 {DEFAULT_THRESHOLD}회</text></g>'
+        f'<text x="{w - mr - 2}" y="{threshold_y - 3:.1f}" text-anchor="end" font-size="11" pointer-events="none" style="fill:var(--text-3)">기준 {DEFAULT_THRESHOLD}회</text></g>'
     )
     if total_fail == 0 and total_ok == 0:
         parts.append(
-            f'<text x="{ml + pw / 2:.1f}" y="{mt + ph / 2 + 22:.1f}" text-anchor="middle" font-size="13" style="fill:var(--text-2)">이 구간에 로그인 기록이 없습니다</text>'
+            f'<text x="{ml + pw / 2:.1f}" y="{mt + ph / 2 + 22:.1f}" text-anchor="middle" font-size="12.5" style="fill:var(--text-3)">이 구간에 로그인 기록이 없습니다</text>'
         )
     aria = f"{range_label} 로그인 실패 {total_fail}건, 성공 {total_ok}건"
     et_safe = event_tab if event_tab in _EVENT_TREND_TABS else "hourly"
@@ -4041,7 +4144,7 @@ def _login_failure_panel(
       {incident_note}
       <div class="panel-sub" id="login-range-status" role="status" hidden></div>
       <div class="lf-wrap" style="position:relative;">
-        <svg class="lf-svg" viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(aria)}" style="width:100%;height:auto;max-height:230px;display:block;">{"".join(parts)}</svg>
+        <svg class="lf-svg" viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(aria)}" style="width:100%;height:auto;max-height:240px;display:block;">{"".join(parts)}</svg>
         <div class="bk-tip" id="lfTip" style="opacity:0;"></div>
       </div>
       <script>(function(){{
@@ -4458,6 +4561,7 @@ def _render_x_login_access_row(
     can_release: bool,
     csrf_hidden: str,
 ) -> str:
+    """단말 X(ERP 로그인 출발지 제한)의 계정별 임시 승인 카드. IP 줄에 놓인다."""
     esc = html.escape
     live_cases = {case.incident_id: case for case in cases if case.login_access_event is not None}
     ref_inc = next(iter(live_cases.values()), cases[0])
@@ -4470,13 +4574,11 @@ def _render_x_login_access_row(
             pass
 
     status = access_state["status"] if access_state else None
-    row_class, badge_class = "row-locked", "b-locked"
-    detail = "X에서 새 로그인 거부"
+    col = "watch"
     action = ""
     if access_state and status == "active":
-        row_class, badge_class = "row-allow", "b-allow"
+        col = "active"
         label = "임시 허용 중"
-        detail = _remaining(access_state.get("expires_at"))
         # 가장 최근 요청을 조회했더라도 취소는 실제 승인에 연결된 사건으로 보낸다.
         grant_case = live_cases.get(access_state.get("incident_id"))
         if grant_case is None:
@@ -4490,33 +4592,86 @@ def _render_x_login_access_row(
                 f'<button type="submit" class="action-btn-sm" {disabled}>승인 취소</button></form>'
             )
     elif status in ("pending", "revoked"):
+        col = "need"
         label = "승인 대기" if status == "pending" else "승인 취소됨"
         disabled = "" if can_approve else "disabled title='승인 권한이 필요합니다'"
         action = (
             f'<form method="post" action="/incidents/{esc(ref_inc.incident_id)}/grant-login" class="ip-action-fields">'
             f'{csrf_hidden}<input type="hidden" name="next" value="/incidents" />'
-            f'<input name="reason" type="text" value="단말 X 임시 접속 허용" maxlength="200" required class="action-reason-input" aria-label="임시 승인 사유" />'
+            f'<input name="reason" type="hidden" value="단말 X 임시 접속 허용" />'
             f'<button type="submit" class="btn-emerald action-btn-sm" {disabled}>5분 임시 승인</button></form>'
         )
     elif status == "expired":
         label = "승인 기간 만료"
     else:
-        row_class, badge_class = "", "b-suspect"
         label = "승인 상태 확인 필요" if event else "기록 확인용"
-        detail = "임시 승인 대상"
 
-    if not action:
-        action = f'<a class="btn-ghost" href="/incidents/{esc(ref_inc.incident_id)}">상세 →</a>'
     user_inline = f"{_fmt_user_badge(ref_inc.username)} · " if ref_inc.username else ""
+    short = _remaining(access_state.get("expires_at"), plain=True) if col == "active" else label
+    quick = ""
+    if "/revoke-login" in action:
+        quick = (action.replace('class="action-inline-form"', 'class="tquick"')
+                 .replace('class="action-btn-sm"', 'class="tquick-go is-danger" title="임시 승인 취소"').replace(">승인 취소<", ">취소<"))
+    elif "/grant-login" in action:
+        quick = (action.replace('class="ip-action-fields"', 'class="tquick"')
+                 .replace('type="text" value="단말 X 임시 접속 허용" maxlength="200" required class="action-reason-input" aria-label="임시 승인 사유"',
+                          'type="hidden" value="단말 X 임시 접속 허용"')
+                 .replace('class="btn-emerald action-btn-sm"', 'class="tquick-go is-ok" title="5분 임시 승인"').replace(">5분 임시 승인<", ">승인<"))
+    return _target_card(
+        kind="ip", col=col, inc=ref_inc, cases=cases, short=short, state=label, quick=quick,
+        who_html=f"<code class='ip'>{esc(ref_inc.target_ip)}</code>",
+        tag="<span class='tcard-tag'>단말 X</span>",
+        meta_prefix=user_inline, action="" if quick else action,
+    )
+
+
+def _account_who(acct: str) -> str:
+    """계정 이름 + 부서·직급(작게)."""
+    known = _ERP_USER_DIRECTORY.get(acct.lower())
+    meta = f"{known[0]} · {known[1]}" if known else ""
+    return f"{html.escape(acct)}<small>{html.escape(meta)}</small>" if meta else html.escape(acct)
+
+
+def _target_card(
+    *,
+    kind: str,
+    col: str,
+    inc: IncidentView,
+    cases: list[IncidentView],
+    who_html: str,
+    short: str = "",
+    state: str = "",
+    quick: str = "",
+    action: str = "",
+    tag: str = "",
+    meta_prefix: str = "",
+    meta_suffix: str = "",
+) -> str:
+    """사건 화면의 조치 대상 한 줄. 줄: 심각도 점 · 대상 · 무슨 일 · 짧은 상태 · 최근 · 즉시 조치.
+    즉시 조치는 줄에서 한 번에 실행된다(기간은 자주 쓰는 값 중 선택). 줄을 누르면 상태와 사건 링크,
+    직접 입력이 필요한 세부 폼(차단 기간 직접 입력 등)이 펼쳐진다."""
+    esc = html.escape
+    severity = _incident_severity(inc)
+    tone = "high" if severity in ("critical", "high") else "mid" if severity == "medium" else "low"
+    sev_label = _INCIDENT_SEVERITIES.get(severity, "-")
+    latest = max((c.created_at_utc for c in cases), default=inc.created_at_utc)
+    inc_id = esc(inc.incident_id)
+    title = _title_parts(inc.title)[0]
+    if inc.target_ip and title.endswith(f" · {inc.target_ip}"):  # 대상 칸에 이미 IP가 있으므로 제목 끝 IP는 뺀다
+        title = title[: -len(f" · {inc.target_ip}")]
+    act_html = f"<div class='tcard-act'>{action}</div>" if action else ""
     return (
-        f"<tr class='{row_class}'>"
-        f"<td><span class='badge {badge_class}'>{label}</span><div class='cell-sub'>{detail}</div></td>"
-        f"<td><div class='ctrl-primary'>"
-        f"<code class='ip' style='font-size:14.5px;'>{esc(ref_inc.target_ip)}</code>"
-        f"<span class='muted' style='font-size:12px;font-weight:500;'>(단말 X)</span></div>"
-        f"<div class='cell-sub' style='color:var(--text-3);'>"
-        f"{user_inline}<a href='/incidents/{esc(ref_inc.incident_id)}' style='color:var(--text-3);text-decoration:underline;text-underline-offset:2px;'>{esc(ref_inc.incident_id)}</a> · 관련 {len(cases)}건</div></td>"
-        f"<td class='nowrap'>{action}</td></tr>"
+        f"<article class='trow' data-kind='{kind}' data-col='{col}' data-key='{kind}:{inc_id}'>"
+        f"<div class='trow-line' tabindex='0' role='button' aria-expanded='false'>"
+        f"<span class='tcard-dot is-{tone}' title='심각도 {esc(sev_label)}'></span>"
+        f"<span class='trow-who ctrl-primary'>{who_html}{tag}</span>"
+        f"<span class='trow-what'>{esc(title)}</span>"
+        f"<span class='trow-st'>{esc(short)}</span>"
+        f"<span class='trow-tm'>{_rel_time(latest, plain=True)}</span>"
+        f"<span class='trow-act'>{quick}</span></div>"
+        f"<div class='trow-more'>"
+        f"<div class='tcard-meta'>{f'<b>{esc(state)}</b> · ' if state else ''}{meta_prefix}<a href='/incidents/{inc_id}' title='{inc_id}'>사건 {len(cases)}건 보기 →</a>{meta_suffix}</div>"
+        f"{act_html}</div></article>"
     )
 
 
@@ -4546,7 +4701,7 @@ def _render_incidents_control_panels(
     csrf_token: str = "",
     login_access_client: LoginAccessClient | None = None,
 ) -> str:
-    """사건 페이지 상단 2단 조치 패널: 좌측 IP 차단·해제, 우측 ERP 계정 잠금·해제."""
+    """사건 보드: 가로 줄은 대상 종류(IP / 계정·로그인), 세로 칸은 상태(조치 필요 / 차단·잠금 중 / 지켜보기)."""
     esc = html.escape
     can_approve = (not auth_enabled) or (bool(current_user) and role_can(current_user, "approve"))
     can_release = (not auth_enabled) or (bool(current_user) and role_can(current_user, "release"))
@@ -4567,7 +4722,7 @@ def _render_incidents_control_panels(
         if inc.block_rule_eligible or has_active_ap:
             ip_cases.setdefault(inc.target_ip, []).append(inc)
 
-    ip_rows: list[str] = []
+    ip_cards: list[str] = []
     for ip_addr, cases in ip_cases.items():
         active_for_ip = [
             (case, approval)
@@ -4580,7 +4735,7 @@ def _render_incidents_control_panels(
             None,
         )
         if blocked_inc is not None:
-            ip_row_cls = " class='row-locked'"
+            col = "active"
             ap = next(ap for ap in reversed(blocked_inc.approvals) if ap.status == "applied")
             dis = "" if can_release else "disabled title='해제 권한이 없는 계정입니다'"
             rem = _remaining(ap.expires_at_utc)
@@ -4589,7 +4744,6 @@ def _render_incidents_control_panels(
                 if len(active_for_ip) > 1
                 else f" · 활성 승인 {len(active_for_ip)}건"
             )
-            state_badge = f'<span class="badge b-locked">차단 중</span><div class="cell-sub" style="color:var(--sev-high);font-weight:500;">{rem}</div>'
             btn_html = (
                 f'<form method="post" action="/incidents/{esc(blocked_inc.incident_id)}/release" class="action-inline-form">{release_fields()}'
                 f'{csrf_hidden}<input type="hidden" name="approval_id" value="{esc(ap.approval_id)}" />'
@@ -4598,11 +4752,10 @@ def _render_incidents_control_panels(
             )
             ref_inc = blocked_inc
         else:
-            ip_row_cls = " class='row-allow'"
             eligible_inc = next((c for c in cases if _can_approve_incident(c, True)), cases[0])
             can_act = _can_approve_incident(eligible_inc, True)
-            state_badge = '<span class="badge b-allow">허용 중</span><div class="cell-sub" style="color:var(--ok);font-weight:500;">방화벽 미차단</div>'
             if can_act:
+                col = "need"
                 dis = "" if can_approve else "disabled title='승인 권한이 없는 계정입니다'"
                 btn_html = (
                     f'<form method="post" action="/incidents/{esc(eligible_inc.incident_id)}/approve" class="ip-action-fields" onsubmit="return confirmLongBlock(this)">'
@@ -4617,34 +4770,59 @@ def _render_incidents_control_panels(
                     f'<button type="submit" class="action-btn-sm" {dis}>IP 차단</button></form>'
                 )
             else:
-                btn_html = '<span class="muted" style="font-size:12px;">대기</span>'
+                col = "watch"
+                btn_html = ""
             ref_inc = eligible_inc
             active_suffix = ""
-        ip_rows.append(
-            f"<tr{ip_row_cls}>"
-            f"<td>{state_badge}</td>"
-            f"<td><div class='ctrl-primary'><code class='ip' style='font-size:14.5px;'>{esc(ip_addr)}</code></div>"
-            f"<div class='cell-sub' style='color:var(--text-3);'><a href='/incidents/{esc(ref_inc.incident_id)}' style='color:var(--text-3);text-decoration:underline;text-underline-offset:2px;'>{esc(ref_inc.incident_id)}</a> · 관련 {len(cases)}건{active_suffix}</div></td>"
-            f"<td class='nowrap'>{btn_html}</td>"
-            f"</tr>"
+        ip_short = (
+            _remaining(ap.expires_at_utc, plain=True) if col == "active"
+            else "지금 접속 가능" if col == "need" else "차단 조건 아님"
         )
+        ip_state = "차단 중" if col == "active" else "방화벽 미차단" if col == "need" else "차단 조건 아님"
+        quick = ""
+        if col == "need":
+            quick = (
+                f'<form method="post" action="/incidents/{esc(ref_inc.incident_id)}/approve" class="tquick" onsubmit="return confirmLongBlock(this)">'
+                f'{csrf_hidden}{actor_field}<input type="hidden" name="next" value="/incidents" />'
+                '<input type="hidden" name="block_duration" value="10" /><input type="hidden" name="block_unit" value="minutes" />'
+                '<input type="hidden" name="duration_minutes" value="10" />'
+                f'<select aria-label="IP 차단 기간" {dis} onchange="var v=this.value.split(\'|\');var f=this.form;'
+                'f.elements.block_duration.value=v[0];f.elements.block_unit.value=v[1];f.elements.duration_minutes.value=v[2];">'
+                '<option value="10|minutes|10">10분</option><option value="1|hours|60">1시간</option>'
+                '<option value="24|hours|1440">24시간</option><option value="168|hours|10080">7일</option></select>'
+                f'<button type="submit" class="tquick-go is-danger" {dis}>차단</button></form>'
+            )
+        elif col == "active":
+            quick = (
+                f'<form method="post" action="/incidents/{esc(blocked_inc.incident_id)}/release" class="tquick" '
+                'onsubmit="var r=window.prompt(\'차단 해제 사유를 입력하세요\',\'보안팀 검토 후 해제\');'
+                'if(!r||!r.trim())return false;this.elements.reason.value=r.trim();return true;">'
+                + release_fields().replace('type="text"', 'type="hidden"')
+                + f'{csrf_hidden}<input type="hidden" name="approval_id" value="{esc(ap.approval_id)}" />'
+                f'<input type="hidden" name="next" value="/incidents" />'
+                f'<button type="submit" class="tquick-go" {dis}>해제</button></form>'
+            )
+        ip_cards.append(_target_card(
+            kind="ip", col=col, inc=ref_inc, cases=cases, short=ip_short, state=ip_state, quick=quick,
+            who_html=f"<code class='ip'>{esc(ip_addr)}</code>",
+            action=btn_html, meta_suffix=active_suffix,
+        ))
     for cases in x_cases.values():
-        ip_rows.append(_render_x_login_access_row(
+        ip_cards.append(_render_x_login_access_row(
             cases, login_access_client,
             can_approve=bool(can_approve and current_user and csrf_token),
             can_release=bool(can_release and current_user and csrf_token),
             csrf_hidden=csrf_hidden,
         ))
-    ip_tbody = "".join(ip_rows) or "<tr><td colspan='3' class='empty'>차단 대상 단말 IP 사건이 없습니다.</td></tr>"
 
-    # 2) 계정 단위 최신 사건 정리 (계정 관찰·자동잠금 사건 대상)
+    # 계정 단위 최신 사건 정리 (계정 관찰·자동잠금 사건 대상)
     acc_cases: dict[str, list[IncidentView]] = {}
     for inc in _prioritize_incidents(incidents):
         acct = inc.lockable_account or (inc.username if _incident_type(inc) == "account" else None)
         if acct:
             acc_cases.setdefault(acct, []).append(inc)
 
-    acc_rows: list[str] = []
+    acc_cards: list[str] = []
     for acct, cases in acc_cases.items():
         ref_inc = cases[0]
         lock_state: dict[str, Any] | None = None
@@ -4670,15 +4848,14 @@ def _render_incidents_control_panels(
             if chosen_inc is not None and chosen_state is not None:
                 ref_inc, lock_state = chosen_inc, chosen_state
             elif lockable_candidates and not lookup_err:
-                # 모든 사건의 잠금이 이미 만료(expired)되었거나 해제 완료(unlocked)된 경우 상단 조치 패널에 쌓이지 않게 제외한다.
+                # 모든 사건의 잠금이 이미 만료(expired)되었거나 해제 완료(unlocked)된 경우 보드에 쌓이지 않게 제외한다.
                 continue
 
         status_val = lock_state["status"] if lock_state else None
-        row_cls = ""
+        act_html = ""
         if lock_state and status_val == "active":
-            row_cls = " class='row-locked'"
+            col = "active"
             exp_txt = _remaining(lock_state.get("expires_at"))
-            state_badge = f'<span class="badge b-locked">계정 잠금 중</span><div class="cell-sub" style="color:var(--sev-high);font-weight:500;">{exp_txt}</div>'
             # 같은 계정의 다른 사건을 조회해도 ERP는 실제로 잠금을 시작한 사건 번호를 돌려준다.
             lock_incident_id = lock_state.get("incident_id")
             lock_inc = next(
@@ -4693,66 +4870,146 @@ def _render_incidents_control_panels(
                 act_html = (
                     f'<form method="post" action="/incidents/{esc(ref_inc.incident_id)}/unlock-account" class="action-inline-form">'
                     f'{csrf_hidden}<input type="hidden" name="next" value="/incidents" />'
-                    f'<input name="reason" type="text" value="보안팀 검토 후 해제" maxlength="200" required class="action-reason-input" style="width:116px;" aria-label="잠금 해제 사유" />'
+                    f'<input name="reason" type="hidden" value="보안팀 검토 후 해제" />'
                     f'<button type="submit" class="btn-emerald action-btn-sm" {dis}>잠금 해제</button></form>'
                 )
         elif status_val == "available":
-            row_cls = " class='row-suspect'"
-            state_badge = '<span class="badge b-suspect">의심 · 조치 필요</span><div class="cell-sub" style="color:var(--warn);font-weight:500;">미잠금 · 로그인 가능</div>'
+            col = "need"
             dis = "" if (can_approve and current_user and csrf_token) else "disabled title='잠금 권한이 필요합니다'"
             act_html = (
                 f'<form method="post" action="/incidents/{esc(ref_inc.incident_id)}/lock-account" class="action-inline-form">'
                 f'{csrf_hidden}<input type="hidden" name="next" value="/incidents" />'
-                f'<input name="reason" type="text" value="의심 계정 수동 잠금" maxlength="200" required class="action-reason-input" style="width:76px;" aria-label="계정 잠금 사유" />'
-                f'<input name="duration" type="number" value="10" min="1" max="{MAX_ACCOUNT_LOCK_MINUTES}" required style="width:68px;" aria-label="계정 잠금 시간(분, 최대 24시간)" />'
+                f'<input name="reason" type="hidden" value="의심 계정 수동 잠금" />'
+                f'<input name="duration" type="number" value="10" min="1" max="{MAX_ACCOUNT_LOCK_MINUTES}" required class="action-duration-input" aria-label="계정 잠금 시간(분, 최대 24시간)" />'
                 f'<button type="submit" class="action-btn-sm" {dis}>분 잠금</button></form>'
             )
+        elif lookup_err:
+            col = "need"
         else:
-            row_cls = " class='row-suspect'"
-            note_txt = "연동 오류" if lookup_err else "의심 · 확인 필요"
-            state_badge = f'<span class="badge b-suspect">{note_txt}</span><div class="cell-sub">상세에서 확인</div>'
-            act_html = f'<a class="btn-ghost" href="/incidents/{esc(ref_inc.incident_id)}">상세 →</a>'
+            col = "watch"
 
-        acc_rows.append(
-            f"<tr{row_cls}>"
-            f"<td>{state_badge}</td>"
-            f"<td><div class='ctrl-primary'>{_fmt_user_badge(acct, prominent=True)}</div>"
-            f"<div class='cell-sub' style='color:var(--text-3);'><a href='/incidents/{esc(ref_inc.incident_id)}' style='color:var(--text-3);text-decoration:underline;text-underline-offset:2px;'>{esc(ref_inc.incident_id)}</a> · 관련 {len(cases)}건</div></td>"
-            f"<td class='nowrap'>{act_html}</td>"
-            f"</tr>"
+        acc_short = (
+            _remaining(lock_state.get("expires_at"), plain=True) if col == "active" and lock_state
+            else "지금 로그인 가능" if status_val == "available"
+            else "연동 오류" if lookup_err else "조사용"
         )
-    acc_tbody = "".join(acc_rows) or "<tr><td colspan='3' class='empty'>현재 잠금 중이거나 조치가 필요한 ERP 계정이 없습니다.</td></tr>"
+        acc_state = (
+            "계정 잠금 중" if col == "active" else "잠금 안 됨" if status_val == "available"
+            else "ERP 연동 오류" if lookup_err else "조사용 · 잠금 대상 아님"
+        )
+        quick = ""
+        if status_val == "available":
+            quick = (
+                f'<form method="post" action="/incidents/{esc(ref_inc.incident_id)}/lock-account" class="tquick">'
+                f'{csrf_hidden}<input type="hidden" name="next" value="/incidents" />'
+                '<input name="reason" type="hidden" value="의심 계정 수동 잠금" />'
+                f'<select name="duration" aria-label="계정 잠금 시간" {dis}>'
+                '<option value="10">10분</option><option value="60">1시간</option><option value="1440">24시간</option></select>'
+                f'<button type="submit" class="tquick-go is-danger" {dis}>잠금</button></form>'
+            )
+        elif col == "active" and "/unlock-account" in act_html:
+            quick = (act_html.replace('class="action-inline-form"', 'class="tquick"')
+                     .replace('class="btn-emerald action-btn-sm"', 'class="tquick-go"').replace(">잠금 해제<", ">해제<"))
+            act_html = ""
+        acc_cards.append(_target_card(
+            kind="account", col=col, inc=ref_inc, cases=cases, short=acc_short, state=acc_state, quick=quick,
+            who_html=_account_who(acct),
+            action=act_html,
+        ))
 
+    n_ip = len(ip_cases) + bool(x_cases)
+    all_cards = ip_cards + acc_cards
+    col_counts = {key: sum(f"data-col='{key}'" in card for card in all_cards) for key in ("need", "active", "watch")}
+    icons = {
+        "need": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>',
+        "active": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+        "watch": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    }
+    user_icon = ('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+                 'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>')
+    sides = (
+        ("ip", "IP · 방화벽", _svg_icon("shield", "currentColor", 15), f"{n_ip}개 IP", ip_cards,
+         (("need", "조치 필요", "지금 판단할 것"),
+          ("active", "차단 · 허용 중", "막고 있거나 임시 허용한 것 · 시간이 지나면 자동 해제"),
+          ("watch", "지켜보기", "기록 · 조사용, 조치 대상 아님"))),
+        ("account", "계정 · 로그인", user_icon, f"{len(acc_cards)}개 계정", acc_cards,
+         (("need", "조치 필요", "지금 판단할 것"),
+          ("active", "잠금 중", "막고 있는 것 · 시간이 지나면 자동 해제"),
+          ("watch", "지켜보기", "기록 · 조사용, 조치 대상 아님"))),
+    )
+    side_html = ""
+    for kind, label, icon, count, cards, groups in sides:
+        body = ""
+        for key, g_label, mean in groups:
+            rows = "".join(card for card in cards if f"data-col='{key}'" in card)
+            n = rows.count("<article ")
+            if not n:
+                body += (f"<div class='tgrp is-{key} is-empty'><div class='tgrp-h'>{icons[key]}{g_label} <b>0</b>"
+                         f"<span class='tgrp-mean'>{mean}</span></div></div>")
+                continue
+            body += (
+                f"<div class='tgrp is-{key}' data-grp='{kind}:{key}'>"
+                f"<div class='tgrp-h' role='button' tabindex='0'>{icons[key]}{g_label} <b>{n}</b>"
+                f"<span class='tgrp-mean'>{mean}</span><span class='tgrp-tog'></span></div>{rows}</div>"
+            )
+        side_html += (
+            f"<section class='tside is-{kind}'><div class='tside-head'><span class='tboard-icon'>{icon}</span>"
+            f"<b>{label}</b><span class='tboard-count'>{count}</span></div>{body}</section>"
+        )
+    summary = "".join(
+        f"<button type='button' class='tsum is-{key}' data-jump='{key}'><span>{label}</span><b>{col_counts[key]}</b></button>"
+        for key, label in (("need", "조치 필요"), ("active", "차단 · 잠금 중"), ("watch", "지켜보기"))
+    )
     return f"""
-    <div class="grid-2col-half">
-      <div class="panel ip-control-panel" style="margin-bottom:0;height:100%;">
-        <div class="panel-header">
-          <div>
-            <h2>IP 차단 · 해제</h2>
-            <div class="panel-sub">단말 IP의 차단 기간은 1~{MAX_BLOCK_MINUTES:,}분 또는 1~{MAX_BLOCK_MINUTES // 60:,}시간(최대 30일)입니다. 사건 상세에서 자주 쓰는 기간을 바로 선택할 수 있습니다. X 단말은 ERP에서 기본 거부되며 계정별로 5분간 승인합니다.</div>
-          </div>
-          <span class="badge b-replay">{len(ip_cases) + bool(x_cases)}개 IP</span>
-        </div>
-        <table class="tbl-control">
-          <thead><tr><th>상태</th><th>대상 IP · 최근 사건</th><th>조치</th></tr></thead>
-          <tbody>{ip_tbody}</tbody>
-        </table>
-      </div>
-
-      <div class="panel" style="margin-bottom:0;height:100%;">
-        <div class="panel-header">
-          <div>
-            <h2>계정 잠금 · 해제</h2>
-            <div class="panel-sub">IP를 바꿔 가며 계정을 노릴 때 모든 단말에서 ERP 로그인을 1~{MAX_ACCOUNT_LOCK_MINUTES:,}분(최대 24시간) 잠그거나 해제합니다.</div>
-          </div>
-          <span class="badge b-replay">{len(acc_rows)}개 계정</span>
-        </div>
-        <table class="tbl-control">
-          <thead><tr><th>상태</th><th>대상 계정 · 최근 사건</th><th>조치</th></tr></thead>
-          <tbody>{acc_tbody}</tbody>
-        </table>
-      </div>
+    <div class="tboard" id="incidentBoard" data-summary="{esc(summary)}">
+      <div class="tsplit">{side_html}</div>
     </div>
+    <script>(function(){{
+      var board=document.getElementById("incidentBoard");
+      if(!board)return;
+      var slot=document.getElementById("incidentSummary");
+      if(slot)slot.innerHTML=board.dataset.summary;
+      // 5초 자동 갱신 뒤에도 접은 묶음·펼친 줄을 그대로 유지한다.
+      var KEY="socIncidentBoardState",st={{closed:{{}},open:{{}}}};
+      try{{var saved=JSON.parse(sessionStorage.getItem(KEY)||"null");if(saved)st=saved;}}catch(e){{}}
+      function save(){{try{{sessionStorage.setItem(KEY,JSON.stringify(st));}}catch(e){{}}}}
+      board.querySelectorAll(".tgrp[data-grp]").forEach(function(g){{
+        var id=g.dataset.grp,def=g.classList.contains("is-watch");
+        var closed=(id in st.closed)?st.closed[id]:def;
+        g.classList.toggle("closed",closed);
+      }});
+      board.querySelectorAll(".trow").forEach(function(r){{
+        if(st.open[r.dataset.key]){{r.classList.add("open");r.querySelector(".trow-line").setAttribute("aria-expanded","true");}}
+      }});
+      function toggleRow(r,force){{
+        var on=force===undefined?!r.classList.contains("open"):force;
+        r.classList.toggle("open",on);r.querySelector(".trow-line").setAttribute("aria-expanded",String(on));
+        if(on)st.open[r.dataset.key]=1;else delete st.open[r.dataset.key];save();
+      }}
+      board.addEventListener("click",function(e){{
+        var h=e.target.closest(".tgrp-h");
+        if(h&&h.parentElement.dataset.grp){{var g=h.parentElement;g.classList.toggle("closed");st.closed[g.dataset.grp]=g.classList.contains("closed");save();return;}}
+        if(e.target.closest("a,button,input,select,textarea,form,label"))return;
+        var line=e.target.closest(".trow-line");
+        if(line)toggleRow(line.parentElement);
+      }});
+      board.addEventListener("keydown",function(e){{
+        if(e.key!=="Enter"&&e.key!==" ")return;
+        var t=e.target;
+        if(t.classList.contains("trow-line")){{e.preventDefault();toggleRow(t.parentElement);}}
+        else if(t.classList.contains("tgrp-h")){{e.preventDefault();t.click();}}
+      }});
+      document.querySelectorAll("[data-jump]").forEach(function(b){{
+        b.addEventListener("click",function(){{
+          // 한 번 누르면 그 묶음을 펼치고, 이미 다 펼쳐져 있으면 다시 접는다.
+          var key=b.dataset.jump,groups=board.querySelectorAll(".tgrp.is-"+key+"[data-grp]");
+          var allOpen=Array.prototype.every.call(groups,function(g){{return !g.classList.contains("closed");}});
+          groups.forEach(function(g){{g.classList.toggle("closed",allOpen);st.closed[g.dataset.grp]=allOpen;}});
+          b.setAttribute("aria-pressed",String(!allOpen));
+          save();if(!allOpen&&groups[0])groups[0].scrollIntoView({{block:"nearest"}});
+        }});
+      }});
+    }})();</script>
     """
 
 
@@ -4894,12 +5151,8 @@ def render_incident_queue(
         "사건",
         "탐지된 보안 사건에 대해 게이트웨이 IP 차단·해제와 ERP 계정 잠금·임시 접속 승인을 집행합니다.",
     )
-    rule_links = f"""
-    <nav class="rule-actions" aria-label="탐지 기준 및 검증">
-      <a class="btn-ghost" href="/incidents?rules=1">탐지 기준 {len(_DETECTION_RULES)}개</a>
-      <a class="btn-ghost" href="{_detection_rule_url(LOGIN_FAILURE_RULE_ID)}&amp;trial=1#wazuh-trial">Wazuh 비교 시험 1건</a>
-    </nav>"""
-    body = head_html + err_html + rule_links + panels + _incident_queue_content(
+    filtered = bool(status or severity or incident_type or page > 1 or review_filter not in ("", "active"))
+    records = _incident_queue_content(
         incidents,
         status=status if status in _INCIDENT_STATUSES else "",
         severity=severity if severity in _INCIDENT_SEVERITIES else "",
@@ -4907,6 +5160,22 @@ def render_incident_queue(
         page=page,
         review_filter=review_filter if review_filter in {"active", "all", *_REVIEW_STATES} else "active",
     )
+    bar = f"""
+    <div class="inc-bar">
+      <div class="tsum-row" id="incidentSummary" aria-label="조치 대상 요약"></div>
+      <nav class="rule-actions" aria-label="탐지 기준 및 검증">
+        <a class="btn-ghost" href="/incidents?rules=1">탐지 기준 {len(_DETECTION_RULES)}개</a>
+        <a class="btn-ghost" href="{_detection_rule_url(LOGIN_FAILURE_RULE_ID)}&amp;trial=1#wazuh-trial">Wazuh 비교 시험 1건</a>
+      </nav>
+    </div>"""
+    views = f"""
+    {panels}
+    <section id="incidentRecords" class="inc-records">{records}</section>
+    <script>(function(){{
+      // 기록 필터·페이지를 쓴 경우엔 기록으로 바로 내려간다(자동 갱신으로 돌아온 경우는 제외).
+      if({'true' if filtered else 'false'}&&!location.hash&&!window.socRestoringScroll)addEventListener("load",function(){{document.getElementById("incidentRecords").scrollIntoView();}});
+    }})();</script>"""
+    body = head_html + err_html + bar + views
     return _page_shell("관제 대시보드 · 사건", body, current_user=current_user, auth_enabled=auth_enabled,
                        refresh_seconds=5, active_path="/incidents", csrf_token=csrf_token)
 
@@ -6218,8 +6487,7 @@ def _icmp_denial_panel(store: DashboardStore | DbDashboardStore, now_utc: dateti
     ) or '<tr><td colspan="4" class="empty">기록된 ICMP 거부가 없습니다.</td></tr>'
     return (
         '<details class="panel" id="icmp-denials"><summary style="cursor:pointer;font-size:13px;color:var(--text-2);">'
-        f'<strong>ICMP 차단</strong> · 최근 24개 시간대 {total:,}건'
-        ' <span class="muted">· 상세 기록 펼치기</span></summary>'
+        f'<span><strong>ICMP 차단</strong> · 최근 24개 시간대 {total:,}건</span></summary>'
         '<div class="panel-sub" style="margin:12px 0 6px;">핑 등 ICMP 트래픽 · 실시간 수집 기록만 집계 · 아래는 최근 10건</div>'
         '<table class="icmp-trace"><thead><tr><th>시각</th><th>출발지 → 목적지</th><th>거부 규칙</th><th>원본 raw_id</th></tr></thead>'
         f'<tbody>{rows}</tbody></table><p class="panel-sub" style="margin-top:12px;">ICMP 거부는 실시간으로 수집된 게이트웨이 기록만 집계합니다. 핑은 웹 접속 허용 기록과 별개이며 위 건수에 포함되지 않습니다. 같은 출발지에서 60초 안에 10건 이상 쌓이면 사건(RULE-GW-ICMP-DENIAL-001)이 만들어지고, IP 차단 승인 대상은 아닙니다. 규칙 ID와 원본 raw_id로 근거를 추적할 수 있습니다.</p></details>'

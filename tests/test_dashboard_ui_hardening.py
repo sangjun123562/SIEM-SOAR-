@@ -248,7 +248,7 @@ class LoginFailureChartTests(unittest.TestCase):
         self.assertLess(chart, ranking)
         self.assertLess(ranking, active)
         self.assertEqual(page.count('id="login-failure-ranking"'), 1)
-        self.assertIn('viewBox="0 0 560 150"', page)
+        self.assertIn('viewBox="0 0 880 210"', page)
         self.assertIn(".overview-login-grid { grid-template-columns: 1fr; }", page)
 
     def test_overview_counts_waf_events_from_caddy(self):
@@ -566,16 +566,16 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
         )
         self.assertIn('name="duration" type="number" value="10" min="1" max="1440"', lock_panel_html)
         self.assertIn('onsubmit="return confirmLongBlock(this)"', panel_html)
-        self.assertIn("width:68px;", lock_panel_html)
-        self.assertIn("width:76px;", lock_panel_html)
+        self.assertIn('class="action-duration-input"', lock_panel_html)
+        self.assertIn('name="reason" type="hidden" value="의심 계정 수동 잠금"', lock_panel_html)
         self.assertIn("분 잠금</button>", lock_panel_html)
         self.assertIn("행정 · 사원", panel_html)
         self.assertNotIn("영업", panel_html)
-        self.assertIn("font-size:15px", panel_html)
-        self.assertIn("class='cell-sub'", panel_html)
-        self.assertIn('class="grid-2col-half"', panel_html)
-        self.assertIn('class="tbl-control"', panel_html)
-        self.assertIn("class='ctrl-primary'", panel_html)
+        self.assertIn("alice<small>행정 · 사원</small>", panel_html)
+        self.assertIn("class='tcard-meta'", panel_html)
+        self.assertIn('class="tboard"', panel_html)
+        self.assertIn("data-kind='account' data-col=", panel_html)
+        self.assertIn("class='trow-who ctrl-primary'", panel_html)
 
     def test_incidents_queue_and_detail_presets_match_unified_typography(self):
         queue_html = _incident_queue_content([_login_incident()], overview=False)
@@ -889,7 +889,7 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
             [x_inc], current_user="ops", auth_enabled=True, csrf_token="tok", login_access_client=client,
         )
         self.assertIn("172.28.10.13", panel_html)
-        self.assertIn("(단말 X)", panel_html)
+        self.assertIn("class='tcard-tag'>단말 X<", panel_html)
         self.assertIn("승인 대기", panel_html)
         self.assertIn("5분 임시 승인", panel_html)
         queue_html = _incident_queue_content([x_inc])
@@ -912,9 +912,9 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
             login_access_client=client,
         )
 
-        self.assertEqual(panel_html.count("(단말 X)"), 2)
+        self.assertEqual(panel_html.count("class='tcard-tag'>단말 X<"), 2)
         self.assertIn("1개 IP", panel_html)
-        rows = panel_html.split("</tr>")
+        rows = panel_html.split("</article>")
         self.assertTrue(any("임시 허용 중" in row and f"/incidents/{approved.incident_id}/revoke-login" in row for row in rows))
         self.assertTrue(any("승인 대기" in row and f"/incidents/{bob_pending.incident_id}/grant-login" in row for row in rows))
         self.assertNotIn(f"/incidents/{alice_later[-1].incident_id}/grant-login", panel_html)
@@ -969,7 +969,7 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
             [_login_incident(), acc_inc], current_user="ops", auth_enabled=True, csrf_token="tok",
             login_access_client=client,
         )
-        self.assertIn('class="badge b-allow">허용 중</span>', expired_html)
+        self.assertIn("<span class='trow-st'>지금 접속 가능</span>", expired_html)
         self.assertIn("0개 계정", expired_html)
         self.assertNotIn("잠금 만료", expired_html)
 
@@ -979,8 +979,8 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
             login_access_client=client,
         )
         self.assertIn("1개 계정", avail_html)
-        self.assertIn('class="badge b-suspect">의심 · 조치 필요</span>', avail_html)
-        self.assertIn("class='row-suspect'", avail_html)
+        self.assertIn("<span class='trow-st'>지금 로그인 가능</span>", avail_html)
+        self.assertIn("data-kind='account' data-col='need'", avail_html)
 
 
 if __name__ == "__main__":
