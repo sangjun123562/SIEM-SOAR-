@@ -292,6 +292,10 @@ class HardeningFixesTests(unittest.TestCase):
                 self.assertEqual(ctx.exception.code, expected_code)
                 ctx.exception.close()
 
+            # 시도 제한은 아이디와 무관하게 출발지 IP 기준이므로, 위 네 번으로 이 IP가
+            # 잠겼다. 아래 CSRF 확인은 로그인 성공이 필요하니 잠금을 먼저 푼다.
+            auth.rate_limiter.reset("127.0.0.1")
+
             # #11: Authenticated POST without csrf_token -> 403 Forbidden
             cj = http.cookiejar.CookieJar()
             opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))

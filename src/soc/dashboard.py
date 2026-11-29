@@ -6129,7 +6129,9 @@ def make_handler(
                 uname = form.get("username", [""])[0]
                 pw = form.get("password", [""])[0]
                 client_ip = self.client_address[0] if self.client_address else "unknown"
-                limit_key = f"{client_ip}|{uname}"
+                # 아이디와 무관하게 출발지 IP만으로 센다. 아이디별로 세면 아이디를 바꿔
+                # 가며 시도해 제한을 피할 수 있다(아이디는 발표 자료에 드러난다).
+                limit_key = client_ip
                 wait_sec = auth_config.rate_limiter.check_lockout(limit_key)
                 if wait_sec > 0:
                     self._send(

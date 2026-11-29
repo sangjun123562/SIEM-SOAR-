@@ -233,5 +233,61 @@ class RoleEnforcementOverHttpTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 401)
 
 
+class LoginRateLimitTests(unittest.TestCase):
+    """로그인 시도 제한은 아이디와 무관하게 출발지 IP 기준이어야 한다."""
+
+    def setUp(self):
+        self.auth = AuthConfig(
+            users={
+                "eldi": ("admin", hash_password("admin-pw-1234")),
+                "sangjun": ("approver", hash_password("approver-pw-1234")),
+                "mg": ("analyst", hash_password("analyst-pw-1234")),
+            },
+            secret="sec", max_login_failures=3, lockout_seconds=30,
+        )
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(DashboardStore(), auth_config=self.auth))
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.port}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _try(self, user, pw="wrong-password"):
+        req = urllib.request.Request(
+            self.base + "/login", method="POST",
+            data=urllib.parse.urlencode({"username": user, "password": pw}).encode())
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return resp.status
+        except urllib.error.HTTPError as exc:
+            code = exc.code
+            exc.close()
+            return code
+
+    def test_rotating_usernames_cannot_dodge_the_lockout(self):
+        # 아이디를 번갈아 써도 세 번 틀리면 네 번째는 막혀야 한다.
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(401, self._try("sangjun"))
+        self.assertEqual(401, self._try("mg"))
+        self.assertEqual(429, self._try("eldi"))
+        # 아직 쓰지 않은 아이디, 없는 아이디도 똑같이 막힌다.
+        self.assertEqual(429, self._try("hacker"))
+        # 잠긴 동안에는 올바른 비밀번호도 통과하지 못한다.
+        self.assertEqual(429, self._try("eldi", "admin-pw-1234"))
+
+    def test_successful_login_clears_the_counter(self):
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(401, self._try("mg"))
+        # urlopen이 redirect를 따라가므로 성공은 200으로 보인다(303 → 개요 화면).
+        self.assertEqual(200, self._try("eldi", "admin-pw-1234"))
+        # 성공 후에는 다시 세 번까지 틀릴 수 있다.
+        self.assertEqual(401, self._try("sangjun"))
+        self.assertEqual(401, self._try("mg"))
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(429, self._try("mg"))
+
+
 if __name__ == "__main__":
     unittest.main()
