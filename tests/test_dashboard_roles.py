@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from soc.dashboard import (  # noqa: E402
-    ROLE_PERMISSIONS, AuthConfig, DashboardStore, make_handler, parse_user_roles, role_can, role_of,
+    ROLE_PERMISSIONS, AuthConfig, DashboardStore, hash_password, make_handler, parse_users, role_can, role_of,
 )
 from soc.incident_service import build_incidents  # noqa: E402
 from soc.models import NormalizedEvent  # noqa: E402
@@ -41,16 +41,32 @@ def _live_incident():
 
 
 class RoleTableTests(unittest.TestCase):
-    def test_default_accounts_and_operator_is_always_admin(self):
-        roles = parse_user_roles("", "soc-operator")
-        self.assertEqual(roles, {"soc-operator": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
+    def test_parse_users_reads_id_role_hash(self):
+        h1, h2 = hash_password("pw-one"), hash_password("pw-two")
+        users = parse_users(f"kim:analyst:{h1}, lee:approver:{h2}")
+        self.assertEqual({"kim": ("analyst", h1), "lee": ("approver", h2)}, users)
 
-    def test_custom_spec_ignores_unknown_roles_and_keeps_operator(self):
-        roles = parse_user_roles("kim:analyst, lee:approver, bad:superuser, :admin", "ops")
-        self.assertEqual(roles, {"ops": "admin", "kim": "analyst", "lee": "approver"})
+    def test_parse_users_refuses_empty_unknown_role_and_missing_hash(self):
+        with self.assertRaises(ValueError):
+            parse_users("")
+        with self.assertRaises(ValueError):
+            parse_users("   ,  ")
+        with self.assertRaises(ValueError):
+            parse_users(f"bad:superuser:{hash_password('pw')}")
+        with self.assertRaises(ValueError):
+            parse_users("kim:analyst:plaintext-not-a-hash")
+
+    def test_hash_is_salted_and_verifies_only_the_right_password(self):
+        from soc.dashboard import verify_password
+        a, b = hash_password("same-pw"), hash_password("same-pw")
+        self.assertNotEqual(a, b)                       # 소금이 달라 같은 비밀번호도 다른 해시
+        self.assertNotIn("same-pw", a)                  # 평문이 그대로 들어가지 않는다
+        self.assertTrue(verify_password("same-pw", a))
+        self.assertFalse(verify_password("other-pw", a))
+        self.assertFalse(verify_password("same-pw", None))
 
     def test_permissions_per_role(self):
-        AuthConfig(username="ops", password="pw", roles=parse_user_roles("", "ops"))
+        AuthConfig(username="ops", password="pw", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         self.assertTrue(role_can("analyst1", "view"))
         self.assertFalse(role_can("analyst1", "approve"))
         self.assertFalse(role_can("analyst1", "release"))
@@ -62,13 +78,25 @@ class RoleTableTests(unittest.TestCase):
         self.assertEqual(role_of("approver1"), "approver")
         self.assertEqual(set(ROLE_PERMISSIONS), {"analyst", "approver", "admin"})
 
-    def test_all_accounts_share_one_password_but_unknown_ids_fail(self):
-        auth = AuthConfig(username="ops", password="shared-pw", roles=parse_user_roles("", "ops"))
-        for user in ("ops", "analyst1", "approver1", "admin1"):
-            self.assertTrue(auth.verify_credentials(user, "shared-pw"), user)
-        self.assertFalse(auth.verify_credentials("analyst1", "wrong"))
-        self.assertFalse(auth.verify_credentials("hacker", "shared-pw"))
-        self.assertFalse(auth.verify_credentials("", "shared-pw"))
+    def test_each_account_has_its_own_password(self):
+        auth = AuthConfig(users={
+            "eldi": ("admin", hash_password("admin-pw-1234")),
+            "sangjun": ("approver", hash_password("approver-pw-1234")),
+            "mg": ("analyst", hash_password("analyst-pw-1234")),
+        })
+        self.assertTrue(auth.verify_credentials("eldi", "admin-pw-1234"))
+        self.assertTrue(auth.verify_credentials("mg", "analyst-pw-1234"))
+        # 분석가 비밀번호로 관리자 아이디에 들어갈 수 없다(역할 상승 차단).
+        self.assertFalse(auth.verify_credentials("eldi", "analyst-pw-1234"))
+        self.assertFalse(auth.verify_credentials("sangjun", "admin-pw-1234"))
+        self.assertFalse(auth.verify_credentials("hacker", "admin-pw-1234"))
+        self.assertFalse(auth.verify_credentials("", "admin-pw-1234"))
+        self.assertFalse(auth.verify_credentials("eldi", ""))
+
+    def test_account_without_a_password_cannot_log_in(self):
+        auth = AuthConfig(username="ops", password="")
+        self.assertFalse(auth.verify_credentials("ops", ""))
+        self.assertFalse(auth.verify_credentials("ops", "anything"))
 
     def test_single_operator_keeps_working_without_a_role_table(self):
         auth = AuthConfig(username="sangjun", password="pw")
@@ -81,7 +109,7 @@ class RoleEnforcementOverHttpTests(unittest.TestCase):
     def setUp(self):
         self.inc = _live_incident()
         self.store = DashboardStore(incidents=[self.inc])
-        self.auth = AuthConfig(username="ops", password="shared-pw", secret="sec", roles=parse_user_roles("", "ops"))
+        self.auth = AuthConfig(username="ops", password="shared-pw", secret="sec", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.store, auth_config=self.auth))
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -203,6 +231,62 @@ class RoleEnforcementOverHttpTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req)
         self.assertEqual(ctx.exception.code, 401)
+
+
+class LoginRateLimitTests(unittest.TestCase):
+    """로그인 시도 제한은 아이디와 무관하게 출발지 IP 기준이어야 한다."""
+
+    def setUp(self):
+        self.auth = AuthConfig(
+            users={
+                "eldi": ("admin", hash_password("admin-pw-1234")),
+                "sangjun": ("approver", hash_password("approver-pw-1234")),
+                "mg": ("analyst", hash_password("analyst-pw-1234")),
+            },
+            secret="sec", max_login_failures=3, lockout_seconds=30,
+        )
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(DashboardStore(), auth_config=self.auth))
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.port}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _try(self, user, pw="wrong-password"):
+        req = urllib.request.Request(
+            self.base + "/login", method="POST",
+            data=urllib.parse.urlencode({"username": user, "password": pw}).encode())
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return resp.status
+        except urllib.error.HTTPError as exc:
+            code = exc.code
+            exc.close()
+            return code
+
+    def test_rotating_usernames_cannot_dodge_the_lockout(self):
+        # 아이디를 번갈아 써도 세 번 틀리면 네 번째는 막혀야 한다.
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(401, self._try("sangjun"))
+        self.assertEqual(401, self._try("mg"))
+        self.assertEqual(429, self._try("eldi"))
+        # 아직 쓰지 않은 아이디, 없는 아이디도 똑같이 막힌다.
+        self.assertEqual(429, self._try("hacker"))
+        # 잠긴 동안에는 올바른 비밀번호도 통과하지 못한다.
+        self.assertEqual(429, self._try("eldi", "admin-pw-1234"))
+
+    def test_successful_login_clears_the_counter(self):
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(401, self._try("mg"))
+        # urlopen이 redirect를 따라가므로 성공은 200으로 보인다(303 → 개요 화면).
+        self.assertEqual(200, self._try("eldi", "admin-pw-1234"))
+        # 성공 후에는 다시 세 번까지 틀릴 수 있다.
+        self.assertEqual(401, self._try("sangjun"))
+        self.assertEqual(401, self._try("mg"))
+        self.assertEqual(401, self._try("eldi"))
+        self.assertEqual(429, self._try("mg"))
 
 
 if __name__ == "__main__":

@@ -274,7 +274,7 @@ def respond(incidents):
                     moment = approved + (end - approved) * ((i + 1) / 16)
                     gateway(moment, inc.target_ip, CADDY, 8443, "fw_deny", approval_id)
             record = ApprovalRecord(approval_id, inc.incident_id, inc.target_ip, "block",
-                                    "approver1", fmt(approved), fmt(expires), status, response)
+                                    "sangjun", fmt(approved), fmt(expires), status, response)
             approvals.append((inc, record, {"rejected": "open", "released": "released", "expired": "released"}[status],
                               fmt(released if status == "released" else expires)))
         rejected = inc.block_rule_eligible and approvals[-1][1].status == "rejected"
@@ -287,7 +287,7 @@ def respond(incidents):
         when = (created + timedelta(hours=rng.randint(1, 20))).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
         reviews.append(({a.alert_id: "" for a in inc.alerts},
                         IncidentReview(uuid.uuid5(_NS, "r" + inc.incident_id).hex, "closed",
-                                       "approver1", decision, reason, when)))
+                                       "sangjun", decision, reason, when)))
     return approvals, reviews
 
 
@@ -372,9 +372,9 @@ def main() -> int:
     # 지난 기간 확정 보고서: 지난 기간 비교와 추이를 보여 주려면 확정본이 필요하다.
     reports = ReportRepository(storage)
     reports.add_followup("weekly", report_key(d(11, 9), "weekly"), "업무 시간 외 로그인 제한 정책 검토", "frank",
-                         "2026-11-20", "approver1")
+                         "2026-11-20", "sangjun")
     reports.add_followup("weekly", report_key(d(11, 16), "weekly"), "WAF 차단 규칙 적용 범위 점검", "carol",
-                         "2026-12-04", "approver1")
+                         "2026-12-04", "sangjun")
     periods = [("monthly", d(10, 1), OCTOBER)]
     week = d(10, 5)
     while week + timedelta(days=7) <= today and week < d(11, 23):
@@ -386,7 +386,7 @@ def main() -> int:
         key = report_key(start, kind)
         snapshot["followups"] = followup_freeze(reports.visible_followups(kind, key))
         notes = dict(calculated_draft(snapshot), summary=summary, assessment=assessment, opinion=opinion)
-        reports.save(key, "approver1", True, {"notes": notes, "snapshot": snapshot, "ai": {}})
+        reports.save(key, "sangjun", True, {"notes": notes, "snapshot": snapshot, "ai": {}})
 
     with storage._conn.cursor() as cur:
         for label, query in (

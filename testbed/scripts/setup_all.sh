@@ -3,7 +3,9 @@
 #   bash testbed/scripts/setup_all.sh          # 설치·실행·검증
 #   bash testbed/scripts/setup_all.sh --check  # 아무것도 만들거나 띄우지 않고 사전 점검만
 # 원칙: 호스트 방화벽·라우팅·DNS·프록시를 바꾸지 않는다. 기존 .env는 덮어쓰지 않고 빠진 값만 추가한다.
-#       비밀값은 출력하지 않는다. 볼륨 삭제(down -v)·전역 prune을 하지 않는다.
+#       비밀값은 출력하지 않는다. 예외는 대시보드 계정 비밀번호 하나로, .env에는 되돌릴 수 없는
+#       해시만 들어가 다시 읽을 수 없으므로 만들 때 한 번만 보여 준다(옆에 사람이 없을 때 실행한다).
+#       볼륨 삭제(down -v)·전역 prune을 하지 않는다.
 # 처음 한 번 이미지·패키지 다운로드에 인터넷이 필요하다(준비 단계). 시험망 자체는 internal 망이다.
 set -u
 export MSYS_NO_PATHCONV=1
@@ -48,7 +50,7 @@ if [ $CHECK = 1 ]; then
   echo; echo "점검만 완료(--check). 아무것도 만들거나 실행하지 않았다."; exit 0
 fi
 
-step "2. 비밀값 파일(.env) 준비 — 값은 출력하지 않음"
+step "2. 비밀값 파일(.env) 준비 — 대시보드 계정 비밀번호만 한 번 보여 주고, 나머지 값은 출력하지 않음"
 umask 077
 bash "$HERE/init_env.sh" || die "testbed/.env 생성 실패"
 TOK=$(envget "$TB/.env" GW_ACTION_TOKEN); [ ${#TOK} -ge 32 ] || die "조치 토큰 없음"
@@ -59,8 +61,24 @@ envadd "$ROOT/.env" SOC_ACTION_API_TOKEN "$TOK"
 ERP_TOK=$(envget "$TB/.env" ERP_LOGIN_ACCESS_TOKEN); [ ${#ERP_TOK} -ge 32 ] || die "ERP 임시 승인 토큰 없음"
 envadd "$ROOT/.env" ERP_LOGIN_ACCESS_TOKEN "$ERP_TOK"
 [ "$(envget "$ROOT/.env" ERP_LOGIN_ACCESS_TOKEN)" = "$ERP_TOK" ] || die "ERP 임시 승인 토큰이 두 .env에서 다름"
-envadd "$ROOT/.env" SOC_OPERATOR_USER "soc-operator"
-envadd "$ROOT/.env" SOC_OPERATOR_PASSWORD "$(rand 16)"
+# 대시보드 계정: 아이디마다 다른 비밀번호를 만들고, .env에는 되돌릴 수 없는 해시만 넣는다.
+# SOC_TEST_PASSWORD는 자동 검증 스크립트가 로그인할 때만 쓰는 관리자 계정 평문 비밀번호다.
+if [ -z "$(envget "$ROOT/.env" SOC_USERS)" ]; then
+  [ -n "$PY" ] || die "python 3.12+ 가 없어 대시보드 계정 해시를 만들 수 없다"
+  SU=""
+  for pair in "eldi:admin" "sangjun:approver" "mg:analyst"; do
+    ACC=${pair%%:*}; ROLE=${pair##*:}
+    NEWPW=$(rand 20)
+    LINE=$(printf '%s
+' "$NEWPW" | (cd "$ROOT/src" && $PY -m soc.hashpw "$ACC" "$ROLE" --stdin) )       || die "계정 해시 생성 실패($ACC)"
+    SU="${SU:+$SU,}$LINE"
+    # 자동 검증은 승인·해제까지만 하면 되므로 승인자 계정 비밀번호만 평문으로 둔다.
+    [ "$ROLE" = approver ] && { envadd "$ROOT/.env" SOC_TEST_USER "$ACC"; envadd "$ROOT/.env" SOC_TEST_PASSWORD "$NEWPW"; }
+    echo "  대시보드 계정 $ACC($ROLE) 비밀번호: $NEWPW   ← 지금 적어 두세요. 다시 볼 수 없습니다."
+    unset NEWPW
+  done
+  envadd "$ROOT/.env" SOC_USERS "$SU"; unset SU LINE
+fi
 envadd "$ROOT/.env" SOC_SESSION_SECRET "$(rand 48)"
 if [ -z "$(envget "$ROOT/.env" POSTGRES_PASSWORD)" ]; then
   PGPW=$(rand 32); envadd "$ROOT/.env" POSTGRES_PASSWORD "$PGPW"
@@ -111,8 +129,9 @@ docker logs capstone-soc-collector 2>&1 | grep -q "mode=replay" && ok "수집기
 
 step "완료"
 cat <<EOF
-- 대시보드: http://localhost:8050  아이디 soc-operator
-  비밀번호: 저장소 루트 .env 의 SOC_OPERATOR_PASSWORD (파일을 직접 열어 확인)
+- 대시보드: http://localhost:8050  아이디 eldi(관리자) / sangjun(승인자) / mg(분석가)
+  비밀번호: 계정마다 다르다. 위 2단계에서 한 번 보여준 값을 쓴다(.env에는 해시만 있어 다시 못 읽는다).
+  잊었으면 다시 만든다: cd src && python -m soc.hashpw <아이디> <역할>  → 나온 줄로 .env의 SOC_USERS 해당 부분 교체
 - ERP 브라우저 입구(별도 터미널, 계속 실행): PowerShell .\\testbed\\browser\\start.ps1  또는  node testbed/browser/server.cjs
   → http://localhost:18888
 - 검증(순서대로, 각 시험은 요청 20건·120초 이하):

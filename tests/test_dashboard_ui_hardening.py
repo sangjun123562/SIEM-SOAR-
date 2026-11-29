@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from soc.dashboard import (  # noqa: E402
     AuthConfig, DashboardStore, _approval_row, _bk_area_chart, _block_effects, _fmt_status, _fmt_user_badge, _incident_queue_content, _page_shell,
-    _ip_block_minutes, _is_suspect_event, _login_failure_panel, _render_incidents_control_panels, make_handler, parse_user_roles,
+    _ip_block_minutes, _is_suspect_event, _login_failure_panel, _render_incidents_control_panels, make_handler,
     render_incident_detail, render_incident_list, render_permissions_page, render_recent_events, render_source_logs,
 )
 from soc.incident_service import ApprovalRecord, IncidentReview, build_incidents, release_approval  # noqa: E402
@@ -383,7 +383,7 @@ class PermissionStatusOverHttpTests(unittest.TestCase):
                 "expires_at": "2099-01-01T00:00:00+00:00", "status": "active",
             }],
         }
-        self.auth = AuthConfig(username="ops", password="pw", secret="sec", roles=parse_user_roles("", "ops"))
+        self.auth = AuthConfig(username="ops", password="pw", secret="sec", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(
             DashboardStore(incidents=[]), auth_config=self.auth, login_access_client=self.client))
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -439,7 +439,7 @@ class HeadersAndAssetsOverHttpTests(unittest.TestCase):
     def setUp(self):
         self.inc = _login_incident()
         self.store = DashboardStore(incidents=[self.inc])
-        self.auth = AuthConfig(username="ops", password="pw", secret="sec", roles=parse_user_roles("", "ops"))
+        self.auth = AuthConfig(username="ops", password="pw", secret="sec", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.store, auth_config=self.auth))
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

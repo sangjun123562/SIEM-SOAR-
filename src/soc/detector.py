@@ -247,15 +247,32 @@ def _is_trusted_document_denial(event: NormalizedEvent) -> bool:
     )
 
 
+def _document_key(event: NormalizedEvent) -> str:
+    """어떤 문서를 열려고 했는지 가리키는 값.
+
+    ERP는 document_id를 로그에 넣는다(없는 문서 번호로 404가 난 경우도 넣는다).
+    그 값이 없는 옛 로그는 요청 경로로, 경로까지 없으면 기록 자체로 구분한다
+    (구분할 근거가 없으면 합치지 않고 따로 센다).
+    """
+    doc_id = event.details.get("document_id")
+    if isinstance(doc_id, str) and doc_id.strip():
+        return f"id:{doc_id.strip()}"
+    if event.http_path:
+        return f"path:{event.http_path}"
+    return f"event:{event.event_id}"
+
+
 def detect_document_access_denials(
     events: list[NormalizedEvent],
     *,
     threshold: int = DOC_DENIED_THRESHOLD,
     window_seconds: int = DEFAULT_WINDOW_SECONDS,
 ) -> list[AlertRecord]:
-    """같은 (계정, 출발지 IP)가 window_seconds 안에 문서 열람을 threshold번 이상 거부당하면 경보를 만든다.
+    """같은 (계정, 출발지 IP)가 window_seconds 안에 **서로 다른 문서** threshold건을 거부당하면 경보를 만든다.
 
     남의 부서 문서나 없는 문서 번호를 계속 열어 보는 행동(권한 탐색, IDOR 시도)을 잡는다.
+    같은 문서를 거듭 새로고침한 것은 한 건으로 센다. 권한 없는 문서를 한 번 눌러 보고
+    새로고침을 반복하는 것은 탐색이 아니므로 경보를 만들지 않는다.
     경보에 쓴 기록은 다음 묶음에서 다시 세지 않고, 같은 로그를 다시 읽어도 같은 경보 번호가 나온다.
     """
     if threshold < 1:
@@ -276,6 +293,10 @@ def detect_document_access_denials(
         pending: list[tuple[datetime, NormalizedEvent]] = []
         for event_time, event in items:
             pending = [(t, e) for t, e in pending if event_time - t <= window]
+            # 같은 문서를 거듭 거부당한 기록은 창 안에서 한 건으로만 남긴다.
+            doc = _document_key(event)
+            if any(_document_key(e) == doc for _, e in pending):
+                continue
             pending.append((event_time, event))
             if len(pending) < threshold:
                 continue
