@@ -9,7 +9,7 @@
 ```text
 ├── README.md                  # 이 파일 (프로젝트 개요·실행·검증)
 ├── TEAM_GUIDELINES.md         # A·B·C 팀 및 AI 공통 지침 (필독)
-├── PROJECT_STATUS.md          # 담당별 현재 상태·다음 행동·시험 기준
+├── PROJECT_STATUS.md          # 담당별 현재 상태·다음 행동 (짧게 유지)
 ├── DESIGN.md                  # 아키텍처, 데이터 흐름, DB·조치 API 설계
 ├── requirements.txt           # 외부 패키지 (psycopg). Python 3.10 이상 필요
 ├── pyproject.toml             # 최소 파이썬 버전·도구 설정
@@ -58,6 +58,9 @@
 │   └── DAY*_STATUS.md         #   일차별 시험 기록
 │
 ├── docs/                      # 공통 문서
+│   ├── test-records.md        #   시험·검증 근거 (무엇을 어떻게 확인했는지)
+│   ├── decisions.md           #   결정 기록 (왜 그렇게 정했는지)
+│   ├── issues.md              #   문제 목록 P01~ (번호 고정)
 │   ├── log_contract.md        #   A ↔ B 공통 로그 형식 합의서
 │   ├── dashboard_spec.md      #   관제 앱·Grafana 표시 항목, 조치 API 계약
 │   ├── test_answer_sheet.md   #   일차별 시험 정답표
@@ -111,6 +114,7 @@ node testbed/browser/practice-reset.test.cjs          # Node, 6건
 
 **먼저 읽을 문서:** [TEAM_GUIDELINES.md](TEAM_GUIDELINES.md)(공통 지침) ·
 [PROJECT_STATUS.md](PROJECT_STATUS.md)(현재 상태) ·
+[docs/issues.md](docs/issues.md)(열린 문제) · [docs/decisions.md](docs/decisions.md)(결정 기록) ·
 [docs/log_contract.md](docs/log_contract.md)(로그 계약) ·
 [db/init/001_schema.sql](db/init/001_schema.sql)(DB 스키마)
 
