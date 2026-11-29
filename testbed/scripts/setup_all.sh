@@ -72,7 +72,8 @@ if [ -z "$(envget "$ROOT/.env" SOC_USERS)" ]; then
     LINE=$(printf '%s
 ' "$NEWPW" | (cd "$ROOT/src" && $PY -m soc.hashpw "$ACC" "$ROLE" --stdin) )       || die "계정 해시 생성 실패($ACC)"
     SU="${SU:+$SU,}$LINE"
-    [ "$ROLE" = admin ] && { envadd "$ROOT/.env" SOC_TEST_USER "$ACC"; envadd "$ROOT/.env" SOC_TEST_PASSWORD "$NEWPW"; }
+    # 자동 검증은 승인·해제까지만 하면 되므로 승인자 계정 비밀번호만 평문으로 둔다.
+    [ "$ROLE" = approver ] && { envadd "$ROOT/.env" SOC_TEST_USER "$ACC"; envadd "$ROOT/.env" SOC_TEST_PASSWORD "$NEWPW"; }
     echo "  대시보드 계정 $ACC($ROLE) 비밀번호: $NEWPW   ← 지금 적어 두세요. 다시 볼 수 없습니다."
     unset NEWPW
   done
