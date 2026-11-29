@@ -1,0 +1,12 @@
+# 발표용 시연 모드: 대시보드만 가상 데이터 DB(soc_demo)에 연결한다. demo/demo.ps1 로 켜고 끈다.
+# 수집기는 그대로 실제 DB(soc_db)에 쌓으므로 시연 중에도 실제 기록은 빠지지 않고 섞이지도 않는다.
+# 실제 방화벽·ERP를 건드리지 않도록 조치 API 주소와 토큰을 비운다.
+services:
+  soc-dashboard:
+    environment:
+      SOC_DB_DSN: ${SOC_DEMO_DB_DSN:?demo/demo.ps1 로 실행하세요}
+      SOC_DEMO_MODE: "1"
+      SOC_ACTION_API_URL: ""
+      SOC_ACTION_API_TOKEN: ""
+      ERP_LOGIN_ACCESS_TOKEN: ""
+      SOC_ENABLE_PRACTICE_RESET: "0"

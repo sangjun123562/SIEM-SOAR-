@@ -55,7 +55,7 @@ from .normalizer import normalize_log_line
 from .repository import FOLLOWUP_LOGIN_MINUTES, FollowupLoginSuccess, SocRepository, is_lock_denied_failure
 from .ai_draft import (AiConfig, AiError, DailyCap, RateLimiter, count_checked_numbers, generate as ai_generate,
                        preview as ai_preview)
-from .reports import (FIELDS as REPORT_FIELDS, KST, ReportRepository, calculated_draft, followup_freeze, period_end,
+from .reports import (_title_parts, demo_banner, FIELDS as REPORT_FIELDS, KST, ReportRepository, calculated_draft, followup_freeze, period_end,
                       report_body, report_key, report_period, standalone_page, validate_followup_change, validate_followup_new, weekly_snapshot)
 from .storage import PostgresSocStorage, SocStorage
 from .exports import UI as EXPORT_UI, build_export, export_controls
@@ -636,6 +636,8 @@ def _page_shell(
     body_cls = ' class="bare"' if bare else ""
     if show_exports and not bare and active_path != "/reports":
         body_html = export_controls(active_path) + body_html + EXPORT_UI
+    if active_path != "/reports":  # 보고서는 인쇄·파일에도 남도록 본문 안에서 넣는다
+        body_html = demo_banner() + body_html
     practice_reset_form = ""
     if (auth_enabled and current_user and csrf_token and role_can(current_user, "reset")
             and os.environ.get("SOC_ENABLE_PRACTICE_RESET") == "1"):
@@ -1164,7 +1166,7 @@ def _page_shell(
     /* ----- 행 강조 / 계층 표시 ----- */
     tr.row-erp-failed td {{ background: rgb(var(--danger-rgb) / 0.07); }}
     tr.row-erp-failed td:first-child {{ box-shadow: inset 3px 0 0 var(--danger); }}
-    .request-feed {{ --request-columns: 4.2rem minmax(0,1.65fr) minmax(10.5rem,1fr) 7.5rem 5.2rem 1.25rem; display: grid; gap: 8px; margin-top: 12px; }}
+    .request-feed {{ --request-columns: 4.2rem 8rem 13rem minmax(0,1fr) 25rem 4.6rem 1.25rem; display: grid; gap: 8px; margin-top: 12px; }}
     .request-card {{ background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color 150ms var(--ease), background-color 150ms var(--ease); }}
     .request-card[data-anomaly="1"] {{ border-color: rgb(var(--danger-rgb) / 0.42); box-shadow: inset 3px 0 0 var(--danger); }}
     .request-card[open] {{ border-color: rgb(var(--accent-rgb) / 0.45); }}
@@ -1209,10 +1211,19 @@ def _page_shell(
     .request-stage-meta-label {{ display: none; font-size: 11px; color: var(--text-3); margin-bottom: 2px; }}
     .request-stage .cell-sub {{ overflow-wrap: anywhere; }}
     .request-main .cell-sub {{ display: none; }}
-    @media (max-width: 1050px) {{
+    .request-main > .request-summary-ctx {{ white-space: normal; overflow-wrap: anywhere; }}
+    .request-peer .act-way, .request-peer .act-guess {{ white-space: nowrap; }}
+    .request-peer .act-guess {{ font-weight: 600; color: var(--text); }}
+    .request-feed-head > span {{ text-align: left; }}
+    .request-card > summary .request-feed-time {{ text-align: left; }}
+    .burst-note {{ display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 600; color: var(--sev-high); }}
+    .stage-guess {{ margin-left: 6px; font-size: 11px; color: var(--warn); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }}
+    .request-fold > summary {{ cursor: pointer; padding: 8px 16px; font-size: 12.5px; color: var(--text-3); }}
+    .request-fold-list {{ display: grid; gap: 8px; }}
+    @media (max-width: 1500px) {{
       .request-feed-head {{ display: none; }}
       .request-card > summary {{ grid-template-columns: 4.2rem minmax(0,1fr) 5.2rem 1.25rem; gap: 7px 10px; }}
-      .request-peer, .request-feed-time {{ grid-column: 2 / -1; text-align: left; }}
+      .request-main, .request-path, .request-peer, .request-card > summary .request-feed-time {{ grid-column: 2 / -1; text-align: left; }}
       .request-feed-count {{ grid-column: 3; grid-row: 1; }}
       .request-chevron {{ grid-column: 4; grid-row: 1; }}
     }}
@@ -1873,6 +1884,8 @@ def _page_shell(
     .log-source-tbl th:nth-child(1), .log-source-tbl td:nth-child(1) {{ width: 170px; }}
     .log-source-tbl th:nth-child(2), .log-source-tbl td:nth-child(2) {{ width: 128px; white-space: nowrap; }}
     .log-source-tbl td:nth-child(2) {{ color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 12.5px; }}
+    /* 네 번째 칸이 남는 폭을 독차지하면 가운데가 크게 빈다. 폭을 풀어 여러 칸이 내용 길이에 맞춰 나눠 갖게 한다. */
+    .log-source-tbl td:nth-child(4) {{ width: auto; }}
     .log-source-tbl td .badge {{ white-space: nowrap; font-size: 11.5px; font-weight: 500; }}
     .log-source-tbl td .cell-sub {{ font-size: 11px !important; color: var(--text-3); margin-top: 1px !important; }}
     .log-source-tbl th.raw-col, .log-source-tbl td.raw-col {{ width: 140px; text-align: right; white-space: nowrap; }}
@@ -1983,7 +1996,7 @@ def _page_shell(
     .tsum.is-need b {{ color: var(--sev-high); }}
     @media (hover: hover) {{ .tsum:hover {{ border-color: var(--text-3); background: var(--surface); filter: none; }} }}
     .tboard {{ --lane-ip: var(--source-gateway); --lane-acct: var(--source-erp);
-      --trow-cols: 8px 172px minmax(0, 1fr) 104px 56px 132px; margin-bottom: 4px; }}
+      --trow-cols: 8px 172px minmax(0, 1fr) 196px 56px 132px; margin-bottom: 4px; }}
     .tsplit {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }}
     .tside {{ display: flex; flex-direction: column; min-width: 0; padding-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }}
     .tside.is-ip {{ border-top: 2px solid var(--lane-ip); }}
@@ -2023,6 +2036,11 @@ def _page_shell(
     .trow-st {{ font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
     .tgrp.is-need .trow-st {{ color: var(--warn); }}
     .tgrp.is-active .trow-st {{ color: var(--text); }}
+    .trow-flag {{ display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 4px; border: 1px solid; font-style: normal; font-size: 11.5px; font-weight: 700; }}
+    .trow.is-allow .trow-flag {{ color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }}
+    .trow.is-block .trow-flag {{ color: var(--sev-high); background: color-mix(in srgb, var(--sev-high) 14%, transparent); }}
+    .trow.is-allow {{ box-shadow: inset 3px 0 0 var(--ok); }}
+    .trow.is-block {{ box-shadow: inset 3px 0 0 var(--sev-high); }}
     .trow-tm {{ font-size: 11.5px; color: var(--text-3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }}
     .trow-act {{ display: flex; justify-content: flex-end; }}
     form.tquick {{ display: inline-flex; align-items: center; gap: 4px; margin: 0; }}
@@ -2055,6 +2073,24 @@ def _page_shell(
     .src-hourly table th {{ padding: 6px 12px; font-size: 12px; }}
     .src-hourly table td {{ padding: 3px 12px; line-height: 1.3; font-size: 12.5px; font-variant-numeric: tabular-nums; }}
     .src-hourly table tbody tr {{ height: auto; }}
+    .act-tbl td {{ vertical-align: top; }}
+    .act-tbl td:nth-child(1) {{ width: 130px; white-space: nowrap; color: var(--text-3); }}
+    .act-tbl .act-sub {{ margin-left: 10px; font-size: 12px; color: var(--text-3); }}
+    .act-tbl .ev-arrow {{ margin: 0 6px; }}
+    .act-tbl .act-more {{ text-align: right; }}
+    .act-tbl summary {{ cursor: pointer; font-size: 12px; color: var(--text-3); white-space: nowrap; }}
+    .act-tbl .act-fw td {{ text-align: left; }}
+    .act-tbl .act-toggle {{ min-height: 0; padding: 2px 4px; background: none; border: 0; font-size: 12px; font-weight: 500; color: var(--text-3); white-space: nowrap; cursor: pointer; }}
+    .act-tbl .act-toggle::before {{ content: "▸ "; }}
+    .act-tbl .act-toggle[aria-expanded="true"]::before {{ content: "▾ "; }}
+    .act-tbl tr.act-detail > td {{ width: auto; white-space: normal; text-align: left; padding: 4px 12px 10px 12px; background: rgb(var(--text-rgb) / 0.03); }}
+    .act-tbl .act-list {{ list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 6px; text-align: left; }}
+    .act-tbl .act-list li {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; }}
+    .act-tbl .act-time, .act-tbl .act-raw {{ color: var(--text-3); }}
+    .act-tbl .act-way {{ min-width: 118px; }}
+    .act-tbl .act-guess {{ min-width: 92px; font-weight: 600; }}
+    .act-tbl .act-note {{ margin: 8px 0 0; font-size: 12px; color: var(--text-3); }}
+    .act-tbl .ev-sent {{ display: inline-flex; align-items: baseline; gap: 8px; }}
     .log-tbl.recent-ev td {{ padding-top: 6px; padding-bottom: 6px; line-height: 1.35; }}
     .log-tbl.recent-ev tbody tr {{ border-top: 1px solid var(--line-soft); }}
     .log-tbl.recent-ev th:nth-child(1), .log-tbl.recent-ev td:nth-child(1) {{ width: 128px; }}
@@ -2143,7 +2179,7 @@ def _page_shell(
       var modal = document.getElementById("holoModalBackdrop");
       var searching = sb && (document.activeElement === sb || (sb.value || "").trim().length > 0);
       var filteringIncidents = document.querySelector(".incident-filters:focus-within, main.content form:focus-within");
-      var modalOpen = (modal && modal.classList.contains("open")) || document.querySelector(".request-card[open]");
+      var modalOpen = (modal && modal.classList.contains("open")) || document.querySelector(".request-card[open], .act-tbl details[open], .act-tbl .act-detail.is-open, .request-fold[open]");
       var scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 120;
       var manual = false;
       try {{ manual = sessionStorage.getItem("soc-refresh-paused") === "1"; }} catch (e) {{}}
@@ -2154,6 +2190,15 @@ def _page_shell(
       var row = event.target.closest("#holoModalBody tr[data-incident-row]");
       if (!row || event.target.closest("a, button, input, select, textarea, label")) return;
       row.querySelector("a[data-incident-detail]").click();
+    }});
+    document.addEventListener("click", function(event) {{
+      var toggle = event.target.closest(".act-toggle");
+      if (!toggle) return;
+      var detail = toggle.closest("tr").nextElementSibling;
+      var open = detail.hidden;
+      detail.hidden = !open;
+      detail.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
     }});
     document.addEventListener("click", function(event) {{
       var row = event.target.closest("tr[data-overview-incident]");
@@ -2219,7 +2264,7 @@ def _page_shell(
       }}
     }}
     function applySocTableFilters(root = document) {{
-      var rows = root.querySelectorAll("table tbody tr:not(.perm-detail-row), .request-card");
+      var rows = root.querySelectorAll("table tbody tr:not(.perm-detail-row):not(.act-detail), .request-card");
       var shown = 0;
       var total = 0;
       var permShown = 0;
@@ -2250,6 +2295,12 @@ def _page_shell(
         if (visible && permTags) permShown++;
       }}
       syncPermDetailVisibility();
+      var fold = root.querySelector(".request-fold");
+      if (fold) {{
+        var inside = Array.prototype.some.call(fold.querySelectorAll(".request-card"), function(c) {{ return c.style.display !== "none"; }});
+        fold.style.display = inside ? "" : "none";
+        if (inside && (activeEventChip === "gateway" || searchTermSoc)) fold.open = true;
+      }}
       var cntEl = root.querySelector("#eventsFilterCount");
       if (cntEl && total > 0) {{
         cntEl.innerText = "표시: " + shown + " / " + total + "건";
@@ -2258,6 +2309,8 @@ def _page_shell(
       if (permCount) permCount.innerText = "표시: " + permShown + " / " + permTotal + "개 계정";
     }}
     function toggleAllEventCards(btn) {{
+      var fold = document.querySelector(".request-fold");
+      if (fold && btn && btn.getAttribute("aria-pressed") !== "true") fold.open = true;
       var cards = document.querySelectorAll(".request-card");
       var anyClosed = false;
       for (var i = 0; i < cards.length; i++) {{
@@ -2609,6 +2662,7 @@ def _fmt_event_type(ev_type: str, outcome: str | None = None, *, show_code: bool
         "login_blocked": ("잠긴 계정 로그인 거부", "bad"),
         "account_locked": ("ERP 계정 잠금", "bad"),
         "account_unlocked": ("ERP 계정 잠금 해제", "good"),
+        "ip_sessions_revoked": ("차단 IP의 로그인 세션 폐기", "bad"),
         "doc_access_requested": ("자료실 문서 열람 요청", "info"),
         "doc_access_approved": ("자료실 문서 열람 승인", "good"),
         "doc_access_rejected": ("자료실 문서 열람 반려", "bad"),
@@ -2695,22 +2749,6 @@ def _fmt_source_badge(source: str) -> str:
     if label is None:
         return f'<span class="badge b-approved">{html.escape(source)}</span>'
     return f'<span class="badge src-{source}" title="{html.escape(source)}">{label}</span>'
-
-
-_TITLE_LOGIN_FAILURES = re.compile(r"^Repeated login failures: (?P<user>.+) from (?P<ip>\S+)$")
-_TITLE_DOC_DENIED = re.compile(r"^Repeated document access denials: (?P<user>.+) from (?P<ip>\S+)$")
-
-
-def _title_parts(title: str) -> tuple[str, str]:
-    """사건 제목을 (한국어 본문, 영어 원문) 으로 나눈다. 번역 대상이 아니면 영어 원문은 비운다.
-    저장된 제목은 바꾸지 않고 화면에서만 바꾸므로 이미 쌓인 사건에도 똑같이 적용된다."""
-    m = _TITLE_LOGIN_FAILURES.match(title or "")
-    if m:
-        return f"{m['user']} 계정 로그인 반복 실패 · {m['ip']}", "Repeated login failures"
-    m = _TITLE_DOC_DENIED.match(title or "")
-    if m:
-        return f"{m['user']} 계정 문서 열람 거부 반복 · {m['ip']}", "Repeated document access denials"
-    return title, ""
 
 
 def _title_en_tag(en: str) -> str:
@@ -2936,6 +2974,158 @@ def _event_sentence(ev: dict[str, Any]) -> str:
     return (f'<span class="ev-sent"{tip}><span class="ev-who">{esc(who)}</span>'
             f'<span class="ev-what">{esc(what)}</span>{tgt}'
             f'<span class="ev-res {"bad" if bad else "good"}">→ {esc(res)}</span></span>')
+
+
+def _firewall_hint(fw: dict[str, Any], groups: list[list[dict[str, Any]]]) -> str:
+    """방화벽 통과 기록의 연결 방향과 계정 추정. 방화벽에는 계정이 없어 시각으로만 맞춘다.
+    연결 직후(0.2초 전 ~ 2초 뒤)의 웹 요청이 모두 한 계정일 때만 '추정'으로 적고, 하나라도 다르거나 모르면 특정하지 않는다."""
+    port = str(fw.get("dst_port") or "")
+    way = {"8443": "PC → 웹 프록시", "8000": "웹 프록시 → ERP"}.get(port, "기타 연결")
+    start = _parse_utc(fw.get("event_ts_utc"))
+    names: set[str] = set()
+    if start is not None and port in ("8443", "8000"):
+        for items in groups:
+            near = [item for item in items if item.get("source") in ("caddy", "erp")
+                    and (stamp := _parse_utc(item.get("event_ts_utc"))) is not None
+                    and -0.2 <= (stamp - start).total_seconds() <= 2]
+            # PC → 프록시는 출발지 IP까지 같아야 한다. 프록시 → ERP는 출발지가 프록시라 시각만 본다.
+            if near and (port == "8000" or any(item.get("client_ip") == fw.get("src_ip") for item in near)):
+                names.add(next((str(item["username"]) for item in items if item.get("username")), ""))
+    who = f"{next(iter(names))} 추정" if len(names) == 1 and "" not in names else "계정 특정 불가"
+    return f'<span class="act-way">{way}</span><span class="act-guess">{html.escape(who)}</span>'
+
+
+DENY_BURST_GAP_SECONDS = 60
+
+
+def _deny_bursts(events: list[dict[str, Any]]) -> dict[int, str]:
+    """차단된 단말이 계속 다시 접속하면 같은 차단 기록이 쌓인다. 출발지·목적지·규칙이 같고
+    앞 기록과 60초 안에 이어지면 한 묶음으로 본다. 돌려주는 값: 기록 위치(id) -> 묶음 이름."""
+    denied = sorted(
+        ((stamp, ev) for ev in events
+         if ev.get("source") == "gateway" and ev.get("event_type") == "fw_deny"
+         and (stamp := _parse_utc(ev.get("event_ts_utc"))) is not None),
+        key=lambda pair: pair[0])
+    last: dict[tuple, tuple] = {}
+    keys: dict[int, str] = {}
+    for stamp, ev in denied:
+        same = tuple(str(ev.get(name) or "") for name in ("src_ip", "dst_ip", "dst_port", "rule_id", "protocol"))
+        previous = last.get(same)
+        key = (previous[1] if previous and (stamp - previous[0]).total_seconds() <= DENY_BURST_GAP_SECONDS
+               else f"deny-{len(keys)}")
+        keys[id(ev)] = key
+        last[same] = (stamp, key)
+    return keys
+
+
+def _burst_note(items: list[dict[str, Any]]) -> str:
+    """묶음 요약. 재전송도 한 건씩 기록되므로, 출발지 포트로 센 접속 시도 수를 함께 적는다."""
+    stamps = sorted(stamp for item in items if (stamp := _parse_utc(item.get("event_ts_utc"))) is not None)
+    ports = {item.get("src_port") for item in items if item.get("src_port") not in (None, "")}
+    clock = lambda value: value.astimezone(KST).strftime("%H:%M:%S")
+    tries = f" · 접속 시도 {len(ports)}회" if ports else ""
+    return f"기록 {len(items)}건{tries} · {clock(stamps[0])}~{clock(stamps[-1])}" if stamps else f"기록 {len(items)}건"
+
+
+def _link_firewall(events: list[dict[str, Any]], members: dict[str, list[dict[str, Any]]]) -> set[int]:
+    """방화벽 통과 기록을 시각으로 맞는 요청 흐름에 '추정' 단계로 넣는다. 넣은 기록의 위치(id)를 돌려준다.
+    방화벽에는 요청 번호가 없어서, 후보 요청의 계정이 모두 같을 때만 가장 가까운 요청에 연결한다."""
+    web = {key: list(items) for key, items in members.items()}  # 후보는 원래의 웹·ERP 기록만 본다
+    linked: set[int] = set()
+    for fw in events:
+        port = str(fw.get("dst_port") or "")
+        if fw.get("source") != "gateway" or fw.get("event_type") != "fw_allow" or port not in ("8443", "8000"):
+            continue
+        start = _parse_utc(fw.get("event_ts_utc"))
+        if start is None:
+            continue
+        found: list[tuple[float, str, str]] = []
+        for key, items in web.items():
+            gaps = [(stamp - start).total_seconds() for item in items
+                    if (stamp := _parse_utc(item.get("event_ts_utc"))) is not None
+                    and -0.2 <= (stamp - start).total_seconds() <= 2
+                    and (port == "8000" or item.get("client_ip") == fw.get("src_ip"))]
+            if gaps:
+                name = next((str(item["username"]) for item in items if item.get("username")), "")
+                found.append((min(map(abs, gaps)), key, name))
+        if found and len({name for _, _, name in found}) == 1:
+            members[min(found)[1]].append(dict(fw, estimated=True))
+            linked.add(id(fw))
+    return linked
+
+
+def _flow_rank(event: dict[str, Any]) -> int:
+    """PC → 방화벽 → 웹 프록시(WAF) → 방화벽 → ERP 순서."""
+    if event.get("source") == "gateway":
+        return 3 if str(event.get("dst_port") or "") == "8000" else 0
+    if str(event.get("event_type") or "").startswith("waf_"):
+        return 2
+    return 4 if event.get("source") == "erp" else 1
+
+
+def _action_rows(events: list[dict[str, Any]], limit: int) -> str:
+    """개요 최근 이벤트: 같은 요청 번호의 웹 프록시·WAF·ERP 기록을 동작 한 줄로 묶는다.
+    방화벽 통과는 요청 번호가 없어 어느 동작의 것인지 확정할 수 없으므로 붙이지 않고 맨 아래에 따로 접는다.
+    차단 기록은 접지 않는다. 원본 기록은 펼치면 그대로 나온다."""
+    esc = html.escape
+    groups: dict[str, list[dict[str, Any]]] = {}
+    allowed: list[dict[str, Any]] = []
+    order: list[str] = []
+    bursts = _deny_bursts(events)
+    for index, ev in enumerate(events):
+        if ev.get("source") == "gateway" and ev.get("event_type") == "fw_allow":
+            allowed.append(ev)
+            continue
+        request_id = str(ev.get("request_id") or "").strip() if ev.get("source") in ("caddy", "erp") else ""
+        key = bursts.get(id(ev)) or request_id or f"#{index}"
+        if key not in groups:
+            order.append(key)
+        groups.setdefault(key, []).append(ev)
+
+    def originals(items: list[dict[str, Any]], hint: bool = False) -> str:
+        return "".join(
+            f'<li>{_fmt_source_badge(item["source"])}<span class="act-time">{_fmt_log_time(item["event_ts_utc"])}</span>'
+            f'{_firewall_hint(item, list(groups.values())) if hint else ""}'
+            f'{_event_sentence(item)}<span class="act-raw">{_raw_cell(item)}</span></li>'
+            for item in sorted(items, key=lambda item: str(item["event_ts_utc"])))
+
+    def rank(item: dict[str, Any]) -> int:
+        if str(item.get("event_type") or "").startswith("waf_"):
+            return 2
+        return 1 if item.get("source") == "erp" else 0
+
+    rows = []
+    for key in order[:limit]:
+        items = groups[key]
+        primary = max(items, key=rank)
+        who = next((str(item["username"]) for item in items if item.get("username")), "")
+        ip = next((str(item.get(name)) for name in ("client_ip", "src_ip", "device_ip")
+                   for item in items if item.get(name)), "-")
+        path = list(dict.fromkeys(
+            "waf" if str(item.get("event_type") or "").startswith("waf_") else str(item["source"])
+            for item in sorted(items, key=lambda item: {"gateway": 0, "caddy": 1, "erp": 3}.get(item["source"], 2))))
+        route = '<span class="ev-arrow">→</span>'.join(_fmt_source_badge(source) for source in path)
+        if primary.get("source") == "caddy" and primary.get("event_type") == "http_request":
+            what = esc(_friendly_request(str(primary.get("http_method") or "-"), str(primary.get("http_path") or "-"))[0])
+            what = f'<span class="ev-act">{what}</span><span class="act-sub">{esc(_friendly_status(primary.get("status_code")))}</span>'
+        else:
+            what = _fmt_event_type(primary["event_type"], primary.get("outcome"), show_code=False)
+            if primary.get("source") == "gateway":
+                what += f'<span class="act-sub">{esc(str(primary.get("dst_ip") or "-"))}:{esc(str(primary.get("dst_port") or "-"))}</span>'
+        account = f'<b>{esc(who)}</b> ' if who else ""
+        if len(items) > 1 and id(items[0]) in bursts:
+            what += f'<span class="burst-note">{_burst_note(items)}</span>'
+        rows.append(
+            f'<tr><td>{_fmt_log_time(primary["event_ts_utc"])}{_run_badge(primary)}</td>'
+            f'<td>{account}<code>{esc(ip)}</code></td><td>{what}</td><td>{route}</td>'
+            f'<td class="act-more"><button type="button" class="act-toggle" aria-expanded="false">원본 {len(items)}건</button></td></tr>'
+            f'<tr class="act-detail" hidden><td colspan="5"><ul class="act-list">{originals(items)}</ul></td></tr>')
+    if allowed:
+        rows.append(
+            f'<tr class="act-fw"><td colspan="5"><details><summary>방화벽 통과·허용 {len(allowed)}건 (연결 기록이라 접어 둠)</summary>'
+            f'<p class="act-note">방화벽 기록에는 계정 정보가 없습니다. 계정 표시는 시각을 맞춰 본 추정입니다.</p>'
+            f'<ul class="act-list">{originals(allowed, hint=True)}</ul></details></td></tr>')
+    return "".join(rows) or "<tr><td colspan='5' class='empty'>수집된 이벤트가 없습니다.</td></tr>"
 
 
 _DOC_ID_RE = re.compile(r"^/api/documents/([0-9A-Za-z-]+)/?$")
@@ -4707,7 +4897,7 @@ def _render_x_login_access_row(
     quick = ""
     if "/revoke-login" in action:
         quick = (action.replace('class="action-inline-form"', 'class="tquick"')
-                 .replace('class="action-btn-sm"', 'class="tquick-go is-danger" title="임시 승인 취소"').replace(">승인 취소<", ">취소<"))
+                 .replace('class="action-btn-sm"', 'class="tquick-go is-danger" title="임시 승인 취소"').replace(">승인 취소<", ">허용 취소<"))
     elif "/grant-login" in action:
         quick = (action.replace('class="ip-action-fields"', 'class="tquick"')
                  .replace('type="text" value="단말 X 임시 접속 허용" maxlength="200" required class="action-reason-input" aria-label="임시 승인 사유"',
@@ -4756,13 +4946,20 @@ def _target_card(
     if inc.target_ip and title.endswith(f" · {inc.target_ip}"):  # 대상 칸에 이미 IP가 있으므로 제목 끝 IP는 뺀다
         title = title[: -len(f" · {inc.target_ip}")]
     act_html = f"<div class='tcard-act'>{action}</div>" if action else ""
+    # '차단 · 허용 중' 묶음은 정반대 상태가 섞인다. 펼치지 않아도 알 수 있게 줄에 색과 글자로 적는다.
+    st_html, flag_cls = esc(short), ""
+    if col == "active":
+        allowed = "허용" in state
+        flag_cls = " is-allow" if allowed else " is-block"
+        word = "접속 허용 중" if allowed else "계정 잠금 중" if kind == "account" else "IP 차단 중"
+        st_html = f"<em class='trow-flag'>{word}</em> {esc(short)}"
     return (
-        f"<article class='trow' data-kind='{kind}' data-col='{col}' data-key='{kind}:{inc_id}'>"
+        f"<article class='trow{flag_cls}' data-kind='{kind}' data-col='{col}' data-key='{kind}:{inc_id}'>"
         f"<div class='trow-line' tabindex='0' role='button' aria-expanded='false'>"
         f"<span class='tcard-dot is-{tone}' title='심각도 {esc(sev_label)}'></span>"
         f"<span class='trow-who ctrl-primary'>{who_html}{tag}</span>"
         f"<span class='trow-what'>{esc(title)}</span>"
-        f"<span class='trow-st'>{esc(short)}</span>"
+        f"<span class='trow-st'>{st_html}</span>"
         f"<span class='trow-tm'>{_rel_time(latest, plain=True)}</span>"
         f"<span class='trow-act'>{quick}</span></div>"
         f"<div class='trow-more'>"
@@ -6195,16 +6392,7 @@ def render_incident_list(
             f"</div></div>"
         )
 
-    ev_modal_rows = "".join(
-        f"<tr>"
-        f"<td>{_fmt_log_time(ev['event_ts_utc'])}</td>"
-        f"<td>{_fmt_source_badge(ev['source'])}</td>"
-        f"<td>{_fmt_event_type(ev['event_type'], ev.get('outcome'))}</td>"
-        f"<td>{_event_line(ev, no_action=True)}</td>"
-        f"<td class='raw-col'>{_raw_cell(ev)}</td>"
-        f"</tr>"
-        for ev in recent_events[:25]
-    ) or "<tr><td colspan='8' style='text-align:center;padding:20px;color:var(--text-3);'>수집된 이벤트가 없습니다.</td></tr>"
+    ev_modal_rows = _action_rows(recent_events[:25], 25)
 
     def _inc_detail_rows_html(subset: list[IncidentView], empty_msg: str) -> str:
         if not subset:
@@ -6258,8 +6446,8 @@ def render_incident_list(
         <div class="pop-stat"><div class="k"><i class="d source-caddy"></i>Caddy · 웹 프록시</div><div class="v">{caddy_cnt:,}건</div><a href="/logs/caddy">전용 화면 →</a></div>
         <div class="pop-stat"><div class="k"><i class="d source-erp"></i>ERP · 인증 서버</div><div class="v">{erp_cnt:,}건</div><a href="/logs/erp">전용 화면 →</a></div>
       </div>
-      <table class="log-tbl overview-pop-table">
-        <thead><tr><th>시각 (KST)</th><th>출처</th><th>이벤트</th><th>내용</th><th class='raw-col'>원본 raw_id</th></tr></thead>
+      <table class="log-tbl act-tbl">
+          <thead><tr><th>시각 (KST)</th><th>누가</th><th>무엇을</th><th>거친 곳</th><th class='act-more'>상세</th></tr></thead>
         <tbody>{ev_modal_rows}</tbody>
       </table>
       <div class="pop-foot"><a class="btn-ghost" href="/events">전체 이벤트 보기 →</a></div>
@@ -6359,13 +6547,7 @@ def render_incident_list(
     fail_total = sum(fail_ip.values())
 
     # --- 최근 이벤트 · 승인 이력 ---
-    recent_ev_rows = "".join(
-        f"<tr><td>{_fmt_log_time(ev['event_ts_utc'])}{_run_badge(ev)}</td><td>{_fmt_source_badge(ev['source'])}</td>"
-        f"<td>{_fmt_event_type(ev['event_type'], ev.get('outcome'))}</td>"
-        f"<td>{_event_sentence(ev)}</td>"
-        f"<td class='raw-col'>{_raw_cell(ev)}</td></tr>"
-        for ev in _collapse_runs(recent_events[:30])[:8]
-    ) or "<tr><td colspan='5' class='empty'>수집된 이벤트가 없습니다.</td></tr>"
+    recent_ev_rows = _action_rows(recent_events[:60], 8)
     recent_aps = sorted(
         [(inc, ap) for inc in incidents for ap in inc.approvals],
         key=lambda t: t[1].approved_at_utc or "",
@@ -6474,12 +6656,12 @@ def render_incident_list(
       <div class="panel-header">
         <div>
           <h2>최근 이벤트</h2>
-          <div class="panel-sub">가장 최근에 수집된 3계층 이벤트 · 실시간 수집이 기본이며 재현·가상 수집만 따로 표시</div>
+          <div class="panel-sub">같은 요청의 웹 프록시·ERP 기록은 한 줄로 묶었습니다 · 상세를 열면 원본 기록이 보입니다</div>
         </div>
         <a class="btn-ghost" href="/events">전체 보기 {_svg_icon("arrow_right", "currentColor", 13)}</a>
       </div>
-      <table class="log-tbl recent-ev">
-        <thead><tr><th>시각 (KST)</th><th>출처</th><th>이벤트</th><th>내용</th><th class='raw-col'>원본 raw_id</th></tr></thead>
+      <table class="log-tbl act-tbl">
+        <thead><tr><th>시각 (KST)</th><th>누가</th><th>무엇을</th><th>거친 곳</th><th class='act-more'>상세</th></tr></thead>
         <tbody>{recent_ev_rows}</tbody>
       </table>
     </div>
@@ -6939,16 +7121,23 @@ def render_recent_events(
         rid_key = flow_id(ev)
         if rid_key:
             members.setdefault(rid_key, []).append(ev)
+    linked_fw = _link_firewall(events, members)
+    bursts = _deny_bursts(events)
+    for item in events:
+        if id(item) in bursts:
+            members.setdefault(bursts[id(item)], []).append(item)
     group_anomaly = {key: any(map(suspect, group)) for key, group in members.items()}
-    layer_order = {"caddy": 0, "waf": 1, "erp": 2}
     cards = []
+    fw_cards: list[str] = []
     visible_events = 0
     flow_cnt = 0
     anomaly_card_cnt = 0
     src_card_counts: dict[str, int] = {"gateway": 0, "caddy": 0, "waf": 0, "erp": 0}
     emitted: set[str] = set()
     for ev in events:
-        rid_key = flow_id(ev)
+        if id(ev) in linked_fw:  # 이미 요청 흐름 안에 넣었다
+            continue
+        rid_key = bursts.get(id(ev)) or flow_id(ev)
         is_anomaly = group_anomaly[rid_key] if rid_key else suspect(ev)
         if anomaly_only and not is_anomaly:
             continue
@@ -6958,10 +7147,14 @@ def render_recent_events(
             emitted.add(rid_key)
         group = sorted(
             members[rid_key] if rid_key else [ev],
-            key=lambda item: (layer_order.get(display_source(item), 9), str(item["event_ts_utc"])),
+            key=lambda item: (_flow_rank(item), str(item["event_ts_utc"])),
         )
         visible_events += len(group)
-        is_multi = len(group) > 1
+        is_burst = id(ev) in bursts
+        burst_note = _burst_note(group) if is_burst and len(group) > 1 else ""
+        if is_burst:
+            rid_key = ""  # 차단 묶음에는 요청 번호가 없다
+        is_multi = len(group) > 1 and not is_burst
         if is_multi:
             flow_cnt += 1
         if is_anomaly:
@@ -6972,22 +7165,25 @@ def render_recent_events(
         for tok in filter_tokens:
             if tok in src_card_counts:
                 src_card_counts[tok] += 1
+        steps = [display_source(item) for item in group]
         path = '<span class="request-path-arrow" aria-hidden="true">→</span>'.join(
-            _fmt_source_badge(source) for source in disp_sources
+            _fmt_source_badge(source) for index, source in enumerate(steps) if not index or steps[index - 1] != source
         )
-        primary = max(group, key=lambda item: (suspect(item), item["source"] == "erp"))
+        primary = max(group, key=lambda item: (suspect(item), item["source"] == "erp", item["source"] != "gateway"))
         status = "차단" if primary["event_type"] in ("fw_deny", "waf_blocked") else "이상" if is_anomaly else "정상"
         who = (
             _fmt_user_badge(primary.get("username"), primary.get("department"), primary.get("user_role"))
             if primary.get("username") else ""
         )
         summary_ctx = _request_summary_context(group, primary)
+        if burst_note:
+            summary_ctx += f'<span class="burst-note">{burst_note}</span>'
         stages = "".join(
             f'<li class="request-stage">'
             f'<div class="request-stage-source"><span class="request-step-num">{idx}</span>{_fmt_source_badge(display_source(item))}</div>'
             f'<div class="request-stage-result">{_fmt_event_type(item["event_type"], item.get("outcome"))}</div>'
             f'<div class="request-stage-info">{_fmt_ip_badge(item.get("device_ip"), alert=suspect(item))} '
-            f'{_event_line(item, detail_only=True)}</div>'
+            f'{_event_line(item, detail_only=True)}{'<span class="stage-guess" title="방화벽에는 요청 번호가 없어 시각을 맞춰 연결했습니다">추정</span>' if item.get("estimated") else ""}</div>'
             f'<div class="request-stage-time"><span class="request-stage-meta-label">발생 시각</span>'
             f'{_fmt_log_time(item["event_ts_utc"])}</div>'
             f'<div class="request-stage-raw"><span class="request-stage-meta-label">원본 로그</span>'
@@ -7006,23 +7202,26 @@ def render_recent_events(
             if rid_key
             else (
                 f'<div class="request-id-line">'
-                f'<div class="request-id-left"><span class="muted">단일 계층 이벤트</span></div>'
-                f'<div class="request-id-right"><span class="muted">처리 경로:</span> <b>{esc(flow_summary)}</b></div>'
+                f'<div class="request-id-left"><span class="muted">{"반복 차단 묶음 · " + burst_note if burst_note else "단일 계층 이벤트"}</span></div>'
+                f'<div class="request-id-right"><span class="muted">처리 경로:</span> <b>{"Gateway에서 차단" if burst_note else esc(flow_summary)}</b></div>'
                 f'</div>'
             )
         )
         flow_attr = ' data-flow="1"' if is_multi else ""
-        count_label = f"{len(group)}단계" if is_multi else "1건"
+        count_label = f"{len(group)}단계" if is_multi else f"{len(group)}건"
         count_cls = "request-count-pill is-flow" if is_multi else "request-count-pill"
-        cards.append(
+        is_fw_allow = (not rid_key and not is_anomaly and primary.get("source") == "gateway"
+                       and primary.get("event_type") == "fw_allow")
+        ip_text = f'<code>{esc(str(primary.get("device_ip") or primary.get("src_ip") or "-"))}</code>'
+        peer = (_firewall_hint(primary, list(members.values())) if is_fw_allow else "") + (who if who else "") + ip_text
+        (fw_cards if is_fw_allow else cards).append(
             f'<details class="request-card" data-source="{esc(" ".join(filter_tokens))}" '
             f'data-anomaly="{"1" if is_anomaly else "0"}"{flow_attr}>'
             f'<summary><span class="request-status{" is-anomaly" if is_anomaly else ""}">{status}</span>'
-            f'<span class="request-main">{_fmt_event_type(primary["event_type"], primary.get("outcome"), show_code=False)}{_time_badge(primary)}'
-            f'<span class="request-path">{path}</span>{summary_ctx}</span>'
-            f'<span class="request-peer"><span>{esc(str(primary.get("device_ip") or "-"))}</span>'
-            f'<span>{who}</span></span>'
             f'<span class="request-feed-time">{_fmt_log_time(ev["event_ts_utc"])}</span>'
+            f'<span class="request-peer">{peer}</span>'
+            f'<span class="request-main">{_fmt_event_type(primary["event_type"], primary.get("outcome"), show_code=False)}{_time_badge(primary)}{summary_ctx}</span>'
+            f'<span class="request-path">{path}</span>'
             f'<span class="request-feed-count"><span class="{count_cls}">{count_label}</span></span>'
             f'<i class="request-chevron" aria-hidden="true"></i></summary>'
             f'<div class="request-layers">{request_id}'
@@ -7034,7 +7233,13 @@ def render_recent_events(
             f'</div>'
             f'<ol class="request-stages">{stages}</ol></div></div></details>'
         )
-    feed = "".join(cards) or '<p class="empty">표시할 이벤트가 없습니다.</p>'
+    feed = "".join(cards)
+    if fw_cards:
+        feed += (f'<details class="request-fold"><summary>방화벽 통과·허용 {len(fw_cards)}건 (연결 기록이라 접어 둠)'
+                 ' · 계정 표시는 시각을 맞춰 본 추정입니다</summary>'
+                 f'<div class="request-fold-list">{"".join(fw_cards)}</div></details>')
+        cards = cards + fw_cards  # 건수와 필터 숫자는 접힌 것까지 센다
+    feed = feed or '<p class="empty">표시할 이벤트가 없습니다.</p>'
     normal_card_cnt = max(0, len(cards) - anomaly_card_cnt)
     metrics_html = _stat_strip([
         ("표시 요청 묶음", f"{len(cards)}건", f"현재 화면 이벤트 {visible_events}건 · 누적 {total_collected:,}건", ""),
@@ -7080,7 +7285,7 @@ def render_recent_events(
         {('<button type="button" class="btn-ghost action-btn-sm" onclick="toggleAllEventCards(this)" aria-pressed="false">모두 펼치기</button>' if cards else '')}
       </div>
       <div class="request-feed">
-        {('<div class="request-feed-head" aria-hidden="true"><span>상태</span><span>이벤트 · 출처 · 요약</span><span>접속 IP · 계정</span><span class="request-feed-time">발생 시각</span><span class="request-feed-count">단계 · 기록</span><span></span></div>' if cards else "")}
+        {('<div class="request-feed-head" aria-hidden="true"><span>상태</span><span>발생 시각</span><span>누가</span><span>무엇을</span><span>거친 곳</span><span class="request-feed-count">단계 · 기록</span><span></span></div>' if cards else "")}
         {feed}
       </div>
       {"" if is_time_filtered else (
@@ -7089,7 +7294,7 @@ def render_recent_events(
           + _event_pagination(cur_page, total_pages) + '</div>'
       )}
       <div class="stream-foot-note">
-        <span>같은 <code>request_id</code>를 공유하는 Caddy · WAF · ERP 기록은 하나의 요청 카드로 묶이며, Gateway 방화벽 패킷 기록은 개별 카드로 표시됩니다.</span>
+        <span>같은 <code>request_id</code>를 공유하는 Caddy · WAF · ERP 기록은 하나의 요청 카드로 묶이며, 방화벽 통과 기록은 시각이 맞으면 해당 요청의 흐름에 넣고(추정), 맞출 수 없는 기록만 아래에 접어 둡니다.</span>
         <span>행 클릭: 단계별 상세 펼치기 · IP/계정 클릭: 즉시 검색 필터</span>
       </div>
     </div>
@@ -7552,7 +7757,7 @@ def render_incident_detail(
         <form method="post" action="/incidents/{esc(inc.incident_id)}/refresh" style="display:inline-block; margin-left:8px;">
           {csrf_hidden}
           <input type="hidden" name="approval_id" value="{esc(latest_applied.approval_id)}" />
-          <button type="submit" class="secondary" {rel_disabled}>{_svg_icon("refresh", "var(--text)", 13)} 상태 조회</button>
+          <button type="submit" class="btn-ghost" {rel_disabled}>{_svg_icon("refresh", "currentColor", 13)} 상태 조회</button>
         </form>
         """
 
@@ -8586,7 +8791,20 @@ def make_handler(
                                     existing_incidents=store.list_incidents(),
                                     on_before_call=lambda rec: store.persist_approval(inc, rec),
                                 )
+                                # 방화벽만 막으면 로그인 상태가 남는다. 적용됐거나 결과가 불확실해도 세션은 폐기한다(안전한 쪽).
+                                session_error = ""
+                                if ap.status in {"applied", "unknown"} and login_access_client is not None:
+                                    try:
+                                        login_access_client.revoke_ip_sessions(ap.target_ip, ap.approved_by, ap.approval_id)
+                                        ap.gateway_response = {**ap.gateway_response, "erp_session_revoke": "ok"}
+                                    except LoginAccessError:
+                                        ap.gateway_response = {**ap.gateway_response, "erp_session_revoke": "failed"}
+                                        session_error = ("IP 차단은 요청했지만 ERP 로그인 세션을 끊지 못했습니다. "
+                                                         "차단을 해제하기 전에 해당 계정의 로그인을 확인해 주세요.")
                                 store.persist_approval(inc, ap)
+                                if session_error:
+                                    self._redirect(f"{redirect_path}?{urllib.parse.urlencode({'error': session_error})}")
+                                    return
                             except (ValueError, ActionPolicyError) as exc:
                                 q = urllib.parse.urlencode({"error": str(exc)})
                                 self._redirect(f"{redirect_path}?{q}")

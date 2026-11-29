@@ -84,6 +84,17 @@
     warn(byKey[selected].label + '가 실행 중이 아닙니다. ' + byKey[selected].startHint);
   }, true);
 
+  // 로그인해 있는 동안 이 단말이 차단되면 업무 화면을 바로 감추고 차단 안내로 바꾼다.
+  const leaveIfBlocked = async () => {
+    const portal = $('portal');
+    if (!portal || portal.hidden) return;
+    try {
+      const data = await (await fetch('/block-status', {cache: 'no-store'})).json();
+      if (data.blocked) { portal.hidden = true; location.replace('/'); }
+    } catch { /* 확인 실패는 다음 주기에 다시 본다 */ }
+  };
+  setInterval(leaveIfBlocked, 3000);
+
   // 서버가 단말 문제로 요청을 거부하면 ERP 기본 문구 대신 이유를 보여준다
   const originalFetch = window.fetch.bind(window);
   window.fetch = async (...args) => {

@@ -42,6 +42,14 @@ class LoginAccessClient:
                                  "duration_minutes": duration, "reason": reason,
                              })
 
+    def revoke_ip_sessions(self, client_ip: str, operator: str, approval_id: str) -> None:
+        """차단한 IP에서 만든 ERP 로그인을 폐기한다. 실패하면 LoginAccessError."""
+        result = self._request_json("POST", "/internal/ip-sessions/revoke", {
+            "client_ip": client_ip, "operator": operator, "approval_id": approval_id,
+        })
+        if not result or result.get("client_ip") != client_ip:
+            raise LoginAccessError("ERP 로그인 세션 폐기를 확인하지 못했습니다.")
+
     def fetch_permissions(self) -> dict | None:
         return self._request_json("GET", "/internal/permissions")
 

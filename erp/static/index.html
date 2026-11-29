@@ -30,6 +30,44 @@ body.authenticated{background:#f3f6fa}.portal{display:grid;grid-template-columns
 #demo-tools > p[data-unavailable="true"]{color:#963c35}
 #demo-tools summary{min-height:44px}
 #demo-tools summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* 로그인 화면: 보안 시연 도구를 펼쳐도 한 화면에 들어오도록 여백과 높이를 줄인다(위치는 그대로). */
+@media(min-width:801px){
+ body:not(.authenticated) .strip{padding-block:6px}
+ body:not(.authenticated) header{height:60px}
+ #login-view{padding-block:10px}
+ #login-view .breadcrumb{margin-bottom:12px}
+ #login-view .card{padding:18px 30px 10px}
+ #login-view h2{margin-bottom:4px}
+ #login-view .caption{margin-bottom:6px}
+ #login-view label{margin-block:8px 4px}
+ #login-view #username{min-height:40px;padding-block:7px}
+ #login-view .primary{margin-top:12px;min-height:42px;padding-block:9px}
+ #auth-message{margin:6px 0 0;min-height:0}
+ #demo-tools{margin-top:8px}
+ #demo-tools summary{min-height:36px;padding-block:7px}
+ #demo-tools > label{margin-block:4px 2px}
+ #demo-tools > select{min-height:32px;padding-block:3px}
+ #demo-tools > p{margin-block:2px 0;line-height:1.4}
+ #login-view .notice{margin-top:10px;padding:8px 18px;line-height:1.5}
+ #login-view footer{margin-top:8px}
+}
+/* 화면 높이에 여유가 있으면 숨 쉴 여백을 돌려준다. */
+@media(min-width:801px) and (min-height:760px){
+ body:not(.authenticated) header{height:72px}
+ #login-view{padding-block:28px}
+ #login-view .breadcrumb{margin-bottom:20px}
+ #login-view .card{padding:26px 30px 20px}
+ #login-view h2{margin-bottom:8px}
+ #login-view .caption{margin-bottom:12px}
+ #login-view label{margin-block:12px 6px}
+ #login-view .primary{margin-top:18px;min-height:46px}
+ #demo-tools{margin-top:14px}
+ #demo-tools > label{margin-block:10px 4px}
+ #demo-tools > select{min-height:36px}
+ #demo-tools > p{margin-block:5px 0}
+ #login-view .notice{margin-top:24px;padding:13px 20px}
+ #login-view footer{margin-top:18px}
+}
 /* 자료실 */
 .docs-panel .panel-title{padding-block:16px}
 .docs-panel .panel-title h2{font-size:1rem}
@@ -127,7 +165,7 @@ body.authenticated{background:#f3f6fa}.portal{display:grid;grid-template-columns
 <body><div class="strip">가상 기관 내부망 · 캡스톤 시연 시스템</div><header><div class="brand"><div class="mark" aria-hidden="true">▥</div><div><strong>기관 업무지원 시스템</strong><small>INTERNAL ACCESS PORTAL</small></div></div><span class="badge">통합 로그인</span></header>
 <main id="login-view"><div class="breadcrumb">기관 내부망 &nbsp; / &nbsp; 사용자 인증</div><div class="layout"><section><div class="eyebrow">SECURE WORKSPACE</div><h1>업무의 시작,<br>안전한 계정 접속</h1><p class="lead">업무 계정으로 로그인하고 현재 접속 상태를 확인하세요. 인증 결과는 기관 내부 보안 점검에 활용됩니다.</p><div class="steps"><div class="step"><span>01</span>업무 계정 선택</div><div class="step"><span>02</span>사용자 인증</div><div class="step"><span>03</span>접속 상태 확인</div></div></section>
 <section class="card" aria-label="업무 계정 로그인"><h2 id="card-title">통합 로그인</h2><p class="caption" id="card-caption">시연 계정을 선택하고 로그인 버튼을 눌러주세요.</p>
-<form id="login-form"><label for="username">업무 계정</label><select id="username" required><option value="alice">행정지원과 · 담당자 A</option><option value="bob">행정지원과 · 담당자 B</option><option value="carol">정보보안과 · 담당자 C</option><option value="dave">인사총무과 · 팀장 D</option><option value="erin">인사총무과 · 담당자 E</option><option value="frank">정보보안과 · 팀장 F</option></select><input id="password" type="hidden"><button class="button primary" type="submit">로그인</button></form>
+<form id="login-form"><label for="username">업무 계정</label><select id="username" required><option value="alice">행정지원과 · alice</option><option value="bob">행정지원과 · bob</option><option value="carol">정보보안과 · carol</option><option value="dave">인사총무과 · dave</option><option value="erin">인사총무과 · erin</option><option value="frank">정보보안과 · frank</option></select><input id="password" type="hidden"><button class="button primary" type="submit">로그인</button></form>
 <div id="signed-in" hidden><div class="connection"><span class="dot" aria-hidden="true"></span><strong id="connection-label">로그인되었습니다.</strong></div><div class="account-line"><span>계정</span><strong id="signed-in-user"></strong></div><div class="account-line"><span>소속</span><strong id="department"></strong></div><div class="account-line"><span>마지막 세션 확인</span><strong id="verified-at"></strong></div><div class="actions" style="margin-top:24px"><button class="button" id="refresh" type="button">접속 상태 확인</button><button class="button" id="logout" type="button">로그아웃</button></div></div>
 <p id="auth-message" role="status" aria-live="polite"></p>
 <details id="demo-tools"><summary>보안 시연 도구</summary><label for="auth-mode">로그인 요청 유형</label><select id="auth-mode"><option value="normal">정상 인증</option><option value="failure">인증 실패 시연</option></select><p>로그인 버튼을 누를 때마다 요청을 한 번 보냅니다.</p></details>
@@ -436,7 +474,7 @@ $('login-form').onsubmit=async event=>{
    message='이 계정은 임시 잠금 상태입니다. 관제 담당자에게 문의하세요.';
    if(!$('account-lock-dialog').open)$('account-lock-dialog').showModal();
   }else if(result.status===403&&result.data.error==='gateway ip temporarily blocked'){
-   message='이 IP는 게이트웨이에서 임시 차단되었습니다. 차단 해제 후 다시 접속하거나 관제 담당자에게 문의하세요.';
+   message='보안 정책에 따라 이 단말의 접속이 제한되었습니다. 관제 담당자에게 문의해 주세요.';
   }else if(result.status===403&&result.data.error==='login source not allowed'){
    message='이 접속 IP는 ERP 로그인 허용 목록에 없습니다.';
   }else if(result.status===0||result.status===502){
