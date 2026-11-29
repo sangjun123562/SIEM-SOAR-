@@ -4,36 +4,115 @@
 
 가상 기업 내부망의 방화벽(게이트웨이)·웹(Caddy)·ERP(Flask) 로그를 통합 수집·정규화·상관분석하고, 담당자 승인에 따라 시험망에서 실제 차단과 복구를 검증하는 관제 시스템의 **B(관제 대시보드·수집·탐지·승인)** 구현 저장소입니다.
 
-## 디렉터리 구조 (현재)
+## 디렉터리 구조
 
 ```text
-├── TEAM_GUIDELINES.md         # A·B 팀 및 AI 공통 지침 (필독)
-├── DESIGN.md                  # 아키텍처, 데이터 흐름, DB·API 설계 요약
-├── docker-compose.soc.yml     # 관제용 PostgreSQL (호스트 포트 비공개, 내부망 전용)
-├── .gitignore                 # 비밀값·로컬 캐시·로그 제외 규칙
-├── db/
-│   └── init/
-│       └── 001_schema.sql     # 관제용 PostgreSQL 스키마 (raw_logs ~ action_approvals)
-└── docs/
-    ├── log_contract.md        # A ↔ B 공통 로그 형식 및 필드 합의서
-    ├── test_answer_sheet.md   # 1~10일 차 시험 정답표
-    └── dashboard_spec.md      # 관제 앱 및 Grafana 표시 항목, 조치 API 계약
+├── README.md                  # 이 파일 (프로젝트 개요·실행·검증)
+├── TEAM_GUIDELINES.md         # A·B·C 팀 및 AI 공통 지침 (필독)
+├── PROJECT_STATUS.md          # 담당별 현재 상태·다음 행동·시험 기준
+├── DESIGN.md                  # 아키텍처, 데이터 흐름, DB·조치 API 설계
+├── requirements.txt           # 외부 패키지 (psycopg). Python 3.10 이상 필요
+├── pyproject.toml             # 최소 파이썬 버전·도구 설정
+├── Dockerfile.soc             # 관제 이미지 (수집기·대시보드 공용, python:3.12-alpine)
+├── docker-compose.soc.yml     # B 관제: PostgreSQL · 수집기 · 대시보드 · Grafana
+├── docker-compose.demo.yml    # 발표용 가상 데이터(soc_demo) 전용
+│
+├── src/soc/                   # [B] 관제 애플리케이션 (파이썬)
+│   ├── dashboard.py           #   화면·라우팅·로그인·승인 (가장 큰 파일)
+│   ├── assets/                #   대시보드 CSS·JavaScript (dashboard.py에서 분리)
+│   ├── collector.py           #   로그 파일 읽기 (replay)
+│   ├── live_collector.py      #   실시간 수집 (2초 주기)
+│   ├── normalizer.py          #   원본 로그 → 공통 이벤트 형식
+│   ├── detector.py            #   탐지 규칙 (ERP 로그인·문서열람, 방화벽 ICMP)
+│   ├── incident_service.py    #   경보 묶기 → 사건 생성
+│   ├── repository.py          #   관제 DB 읽기·쓰기
+│   ├── storage.py             #   원본 로그 저장·수집 위치 기록
+│   ├── audit.py               #   감사 기록 (승인·해제)
+│   ├── reports.py             #   주간 보고서
+│   ├── ai_draft.py            #   보고서 AI 초안 (집계 숫자만 전송)
+│   ├── exports.py             #   CSV·JSON 내보내기
+│   ├── login_access.py        #   ERP 계정 잠금·임시 허용 연동
+│   ├── access_time.py         #   근무시간 외 접속 판정
+│   ├── practice_reset.py      #   연습용 기록 초기화
+│   ├── hashpw.py              #   비밀번호 해시 1건 만들기
+│   └── setup_users.py         #   계정 3개 설정 + .env 정리
+│
+├── tests/                     # [B] 파이썬 테스트 (약 260건)
+├── db/init/001_schema.sql     # [B] 관제 DB 스키마 (raw_logs ~ action_approvals)
+├── grafana/                   # [B] Grafana 대시보드·데이터소스 설정
+├── rules/
+│   ├── sigma/                 #   Sigma 형식 탐지 규칙
+│   └── wazuh/                 #   Wazuh 형식 탐지 규칙
+├── samples/                   # 오프라인 시험용 로그 샘플
+├── demo/                      # 발표용 가상 데이터 투입 (demo.ps1, seed_demo.py)
+│
+├── erp/                       # [A] 가상 ERP (Flask) — 로그인·자료실·로그 생성
+├── testbed/                   # [A] 시험망 (Docker)
+│   ├── docker-compose.yml     #   방화벽·Caddy·ERP·단말
+│   ├── gateway/               #   방화벽 + 조치 API (실제 차단·해제)
+│   ├── caddy/                 #   웹 서버·WAF
+│   ├── client/                #   시험용 단말
+│   ├── browser/               #   ERP 브라우저 입구 (127.0.0.1:18888)
+│   ├── scripts/               #   설치·검증 스크립트 (setup_all.sh, verify_*.sh)
+│   ├── NEW_PC_SETUP.md        #   새 PC 설치 안내
+│   └── DAY*_STATUS.md         #   일차별 시험 기록
+│
+├── docs/                      # 공통 문서
+│   ├── log_contract.md        #   A ↔ B 공통 로그 형식 합의서
+│   ├── dashboard_spec.md      #   관제 앱·Grafana 표시 항목, 조치 API 계약
+│   ├── test_answer_sheet.md   #   일차별 시험 정답표
+│   └── handoffs/              #   작업 인수 기록
+└── presentation/              # 발표 자료
 ```
 
-> **2026-11-29 변경:** 대시보드의 CSS·JavaScript는 `src/soc/dashboard.py`에서 분리해 `src/soc/assets/`에 둔다. 화면 모양·동작 스크립트는 그 파일을 고친 뒤 대시보드를 다시 빌드한다.
-> 발표용 가상 데이터 화면은 `demo/demo.ps1`(`seed`·`on`·`off`)로 전환한다. 실제 DB와 별도인 `soc_demo`를 쓰며 시연 모드에서는 차단·잠금이 실행되지 않는다.
+> **담당:** `[A]`는 시험망·게이트웨이·ERP, `[B]`는 수집·탐지·관제 대시보드·DB,
+> `[C]`는 확장(고정 브랜치 `Mg`). 표시가 없는 파일은 공통이다.
+> 소유자가 아닌 디렉터리는 협의 없이 수정하지 않는다([공통 지침](TEAM_GUIDELINES.md) 참고).
 
-> 향후 추가 예정: B 담당(`samples/`, `src/soc/`, `tests/`), A 담당(`testbed/`, `gateway/`, `caddy/`, `erp/`)
+> **대시보드 계정:** 아이디마다 비밀번호가 다르고, 루트 `.env`의 `SOC_USERS`에
+> 해시로만 저장된다. 처음 설치하면 `testbed/scripts/setup_all.sh`가 계정 3개를
+> 만들어 비밀번호를 한 번 보여 준다. 나중에 바꿀 때는
+> `cd src && python -m soc.setup_users`를 쓴다.
 
-## 빠른 시작 (1일 차 기준)
+> **화면 수정:** CSS·JavaScript는 `src/soc/assets/`에 있다. 고친 뒤 대시보드를
+> 다시 빌드한다. 발표용 가상 데이터 화면은 `demo/demo.ps1`(`seed`·`on`·`off`)로
+> 전환하며, 실제 DB와 별도인 `soc_demo`를 쓰고 시연 모드에서는 차단·잠금이
+> 실행되지 않는다.
 
-1. 팀 공통 지침 확인: [TEAM_GUIDELINES.md](TEAM_GUIDELINES.md)
-2. 공통 로그 계약 확인: [docs/log_contract.md](docs/log_contract.md)
-3. 관제 DB 스키마 확인: [db/init/001_schema.sql](db/init/001_schema.sql)
-4. 관제 DB 기동 (Docker, 사전 게이트 확인 후 실행):
-   ```bash
-   docker compose -f docker-compose.soc.yml up -d
-   ```
+## 빠른 시작
+
+**필요한 것:** Docker Desktop, Python 3.10 이상(테스트를 호스트에서 돌릴 때만)
+
+**새 PC에서 처음 설치**할 때는 아래 한 줄이면 `.env`·시험망·관제가 모두 올라간다.
+설치 중 **대시보드 계정 3개의 비밀번호를 한 번 보여 주므로 그때 적어 둬야 한다.**
+
+```bash
+bash testbed/scripts/setup_all.sh --check   # 1) 아무것도 만들지 않고 사전 점검
+bash testbed/scripts/setup_all.sh           # 2) 설치·실행·검증
+```
+
+자세한 절차와 문제 해결은 [testbed/NEW_PC_SETUP.md](testbed/NEW_PC_SETUP.md)를 본다.
+
+**이미 설치된 PC에서 다시 올릴 때:**
+
+```bash
+docker compose -f docker-compose.soc.yml --profile live up -d --build soc-collector soc-dashboard
+# 탐지 코드는 수집기에서 돈다. 대시보드만 빌드하면 새 규칙이 적용되지 않는다.
+```
+
+대시보드 http://127.0.0.1:8050 · ERP 입구 http://127.0.0.1:18888
+
+**테스트:**
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"   # 파이썬, 약 260건
+node testbed/browser/practice-reset.test.cjs          # Node, 6건
+```
+
+**먼저 읽을 문서:** [TEAM_GUIDELINES.md](TEAM_GUIDELINES.md)(공통 지침) ·
+[PROJECT_STATUS.md](PROJECT_STATUS.md)(현재 상태) ·
+[docs/log_contract.md](docs/log_contract.md)(로그 계약) ·
+[db/init/001_schema.sql](db/init/001_schema.sql)(DB 스키마)
 
 
 ## A 현재 시연 범위 (2026-11-20)
