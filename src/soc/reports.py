@@ -1,6 +1,8 @@
 """Weekly SOC reports with immutable finalized snapshots."""
 import html
 import json
+import os
+import re
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from urllib.parse import quote, urlencode
@@ -11,7 +13,6 @@ KST = timezone(timedelta(hours=9))
 # summary 는 사람이 쓰는 결론이다. 기계가 만든 사실 문장은 notes 에 저장하지 않는다.
 # 후속 조치는 자유 서술이 아니라 report_followups 장부로 옮겼다. 옛 확정본의 notes["followup"] 은 읽기만 한다.
 FIELDS = (("summary", "핵심 판단"), ("assessment", "판단 근거"), ("opinion", "필요한 결정·요청"))
-HUMAN_ONLY_FIELDS = frozenset({"summary", "assessment", "opinion"})
 
 # 지표 정의는 한 곳에서만 쓴다. title 속성(호버 전용)으로는 내보내지 않고 각주 절에 싣는다.
 DEFINITIONS = (
@@ -32,7 +33,6 @@ FOLLOWUP_ACTIVE = ("open", "doing", "waiting")
 FOLLOWUP_NEEDS_NOTE = {"done": "완료 근거", "dropped": "미채택 사유"}
 FOLLOWUP_CARRY_FLAG = 3  # 이 횟수 이상 이월되면 글자로 표시한다. 담당자별 집계·순위는 만들지 않는다.
 BLOCK_DONE = frozenset({"applied", "released", "expired"})
-BLOCK_SETTLED = BLOCK_DONE | {"rejected"}
 # 미결 경과일 버킷: (라벨, 하한, 상한). 마지막 버킷은 상한이 없다. 고정 축이라 0건 행도 그대로 둔다.
 # 사건 목록과 같은 표기. 영어 원문(high 등)을 화면에 그대로 내지 않는다.
 SEVERITY_LABELS = {"critical": "긴급", "high": "높음", "medium": "중간", "low": "낮음", "info": "정보"}
@@ -472,10 +472,8 @@ REPORT_STYLE = """<style>
   padding:7px 10px;font-size:12px;color:var(--text-2);background:var(--sunken);
   border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
 .rp-readout a[hidden] {display:none}
-.rp-plot-wrap {display:grid;grid-template-columns:minmax(40px,auto) minmax(0,1fr)}
 .rp-scale {display:flex;flex-direction:column;justify-content:space-between;height:var(--plot-height);
   padding-right:8px;text-align:right;font-size:12px;color:var(--text-3)}
-.rp-plot-scroll {overflow-x:auto}
 .rp-plot {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));
   min-width:max(100%,calc(var(--columns) * 22px));
   background:linear-gradient(var(--line-soft),var(--line-soft)) 0 calc(var(--plot-height) / 2)/100% 1px no-repeat}
@@ -483,13 +481,11 @@ REPORT_STYLE = """<style>
   font:inherit;min-width:0;cursor:pointer}
 @media (hover:hover) {.rp-point:hover {background:var(--raised)}}
 .rp-point[aria-pressed=true] {background:var(--raised)}
-.rp-point[aria-pressed=true] .rp-point-label {text-decoration:underline;text-underline-offset:.2em}
 .rp-point:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .rp-bars {display:flex;justify-content:center;align-items:flex-end;gap:clamp(1px,.45vw,4px);
   height:var(--plot-height);border-bottom:1px solid var(--line)}
 .rp-bars span {width:min(16%,8px);height:var(--value);box-sizing:border-box;print-color-adjust:exact}
 .rp-bars span[data-zero] {border:0}
-.rp-point-label {display:grid;align-content:center;min-height:28px;font-size:12px;line-height:1.1;color:var(--text-3)}
 .rp-table {overflow-x:auto;margin-top:10px}
 .rp-table th,.rp-table td {padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
 .rp-table th:first-child,.rp-table td:first-child {text-align:left}
@@ -536,8 +532,6 @@ i.rp-g-na {display:inline-block;width:10px;height:0 !important;border:0;border-b
 .rp-ing-axis span {border-left:1px solid var(--line);padding-left:4px;overflow:hidden;white-space:nowrap}
 .rp-g-na {border:1px dashed var(--line)}
 i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizing:border-box}
-.rp-ing-line {grid-column:2;margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--text-2)}
-.rp-ing-line b {color:var(--text);margin-right:8px}
 .rp-fu-list {list-style:none;padding:0;margin:0;border-top:1px solid var(--line-soft)}
 .rp-fu {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:12px 10px;border-bottom:1px solid var(--line-soft)}
 .rp-fu-text {margin:0;font-size:14px;line-height:1.6;color:var(--text)}
@@ -595,8 +589,6 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
 .rp-q {padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);min-width:0}
 .rp-q h3 {margin:0;font-size:15px;font-weight:600;color:var(--text)}
 .rp-q h4 {margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--text-3)}
-.rp-q-num {margin:4px 0 0;font-size:13px;color:var(--text-2)}
-.rp-q-num b {font-size:32px;font-weight:600;letter-spacing:-0.03em;color:var(--text);margin-right:2px}
 .rp-q-head {margin:0 0 10px;font-size:14px;font-weight:600;color:var(--text)}
 .rp-q-verdict {margin:10px 0 6px;font-size:13px;color:var(--text-2)}
 .rp-q-verdict b {color:var(--text)}
@@ -743,7 +735,6 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
   details:not([open]) > :not(summary) {display:block !important}
   /* 최신 크로미움은 접힌 details 안쪽을 ::details-content 로 숨긴다. 위 규칙만으로는 인쇄에 안 나온다. 선택자가 달라 별도 규칙으로 둔다. */
   details:not([open])::details-content {content-visibility:visible !important;display:block !important}
-  .rp-plot-scroll {overflow:visible !important}
   .rp-plot {min-width:0 !important}
   .rp-bars span, .rp-strip, .rp-cell {print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .rp-cell[data-state="unknown"], .rp-cell[data-impact="hit"], .rp-age-row[data-old]:not([data-zero])
@@ -761,16 +752,42 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
   .rp-end {order:14}
   .rp-view[data-scope="summary"] .rp-appx-area, .rp-view[data-scope="summary"] .rp-appx-head {display:none !important}
   .rp-scope {display:none !important}
-  .rp-print-stamp {display:block !important;position:fixed;top:0;left:0;right:0;
+  /* 입력칸은 높이만큼만 찍혀 글이 잘린다. 인쇄 때는 숨기고 전체 글 문단을 보인다. 확정 버튼 묶음은 종이에 필요 없다. */
+  .rp-prose textarea, .rp-prose details {display:none !important}
+  .rp-prose .rp-print-text {display:block !important;margin:4px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .rp-two {display:block !important}
+  /* 핵심 판단은 '지금 상태'에 이미 찍히므로 한 번만. 화면 조작용 요소와 입력 폼은 뺀다. */
+  .rp-prose p:has(> label[for="report-summary"]), .rp-prose [data-print-text="summary"] {display:none !important}
+  .rp-verdict {white-space:pre-wrap}
+  body:has(.rp-view) .rp-page-head, .rp-view .chart-periods, .rp-view .rp-save, #rp-followups form {display:none !important}
+  #rp-writing {break-inside:auto}
+  /* fixed 로 두면 본문 위에 겹쳐 찍힌다. 첫 장 위에 한 번만 놓는다. */
+  .rp-print-stamp {display:block !important;margin:0 0 8px;
     font-size:9pt;color:#444;border-bottom:1px solid #bbb;padding-bottom:3px}
   .rp-end {display:block !important;margin-top:16px;font-size:10pt;color:#444;text-align:center}
   .rp-draft-note {display:block !important;margin:0 0 8px;padding:6px 10px;border:2px solid #000;font-weight:700;text-align:center}
 }
-.rp-print-stamp, .rp-end, .rp-draft-note {display:none}
+.rp-print-stamp, .rp-end, .rp-draft-note, .rp-print-text {display:none}
 </style>"""
 
 
 EVIDENCE_SHOWN = 5
+
+
+_TITLE_LOGIN_FAILURES = re.compile(r"^Repeated login failures: (?P<user>.+) from (?P<ip>\S+)$")
+_TITLE_DOC_DENIED = re.compile(r"^Repeated document access denials: (?P<user>.+) from (?P<ip>\S+)$")
+
+
+def _title_parts(title: str) -> tuple[str, str]:
+    """사건 제목을 (한국어 본문, 영어 원문) 으로 나눈다. 번역 대상이 아니면 영어 원문은 비운다.
+    저장된 제목은 바꾸지 않고 화면에서만 바꾸므로 이미 쌓인 사건에도 똑같이 적용된다."""
+    m = _TITLE_LOGIN_FAILURES.match(title or "")
+    if m:
+        return f"{m['user']} 계정 로그인 반복 실패 · {m['ip']}", "Repeated login failures"
+    m = _TITLE_DOC_DENIED.match(title or "")
+    if m:
+        return f"{m['user']} 계정 문서 열람 거부 반복 · {m['ip']}", "Repeated document access denials"
+    return title, ""
 
 
 def render_evidence(cases):
@@ -788,7 +805,7 @@ def render_evidence(cases):
         response = " · ".join(filter(None, [
             f'잠금 {_fmt(case["locks"])}' if case["locks"] else "",
             ", ".join(ACTION_LABELS.get(state, "상태 미확인") for state in case["ip"]) if case["ip"] else ""])) or "—"
-        return (f'<tr><th scope="row"><a href="/incidents/{quote(case["id"], safe="")}">{esc(case["title"])}</a></th>'
+        return (f'<tr><th scope="row"><a href="/incidents/{quote(case["id"], safe="")}">{esc(_title_parts(case["title"])[0])}</a></th>'
                 f'<td>{"신규" if case["new"] else "후속"}</td><td>{esc(case.get("target_ip") or "—")}</td>'
                 f'<td>{esc(response)}</td></tr>')
     head = ('<thead><tr><th scope="col">사건</th><th scope="col">구분</th><th scope="col">대상 IP</th>'
@@ -958,7 +975,7 @@ def render_queue(open_counts, open_cases, generated=""):
         verdict = (f'4일 넘은 건 <b>{_fmt(old)}건</b>' if old else '4일 넘은 건 없음')
         items = (open_cases.get(group) or [])[:QUEUE_SHOWN]
         rows = "".join(
-            f'<li><a href="/incidents/{quote(item["id"], safe="")}">{esc(item["title"])}</a>'
+            f'<li><a href="/incidents/{quote(item["id"], safe="")}">{esc(_title_parts(item["title"])[0])}</a>'
             f'<b>{_age_text(int(item["age_hours"]))}</b>'
             f'<span class="sev sev-{esc(str(item.get("severity") or "info").lower(), quote=True)}">{severity_label(item.get("severity"))}</span>'
             f'<span>{esc(item.get("target_ip") or "—")}</span></li>' for item in items)
@@ -1223,7 +1240,7 @@ def render_todo(snapshot, followups, today):
         key = esc(str(case.get("severity") or "info").lower(), quote=True)
         meta = (f'<span class="sev sev-{key}">{severity_label(case.get("severity"))}</span> · '
                 f'{_age_text(int(case["age_hours"]))} · {esc(case.get("target_ip") or "대상 IP 없음")}')
-        items.append(("차단 승인 대기", f'<a href="/incidents/{quote(case["id"], safe="")}">{esc(case["title"])}</a>', meta))
+        items.append(("차단 승인 대기", f'<a href="/incidents/{quote(case["id"], safe="")}">{esc(_title_parts(case["title"])[0])}</a>', meta))
     if action_total > len(shown_actions):
         items.append(("차단 승인 대기", f'<a href="/incidents">외 {_fmt(action_total - len(shown_actions))}건 — 사건 목록에서 확인</a>', ""))
     unsettled = sum((snapshot.get("unsettled") or {}).values())
@@ -1545,6 +1562,15 @@ AI_SCRIPT = (
     'make.disabled=false;});})();</script>')
 
 
+def demo_banner():
+    """시연 모드(SOC_DEMO_MODE=1)에서만 보이는 띠. 화면·인쇄·내려받은 파일에서 가상 데이터임을 알린다."""
+    if os.environ.get("SOC_DEMO_MODE") != "1":
+        return ""
+    return ('<p class="demo-banner" style="margin:0 0 12px;padding:7px 12px;border:2px solid currentColor;'
+            'border-radius:6px;font-size:13px;font-weight:700;text-align:center">'
+            '시연용 가상 데이터 — 실제 운영 기록이 아닙니다</p>')
+
+
 def report_body(week, report, snapshot, history, csrf, editable, message="", *, kind="weekly",
                 followups=None, today=None, previous=None, trend=None, ai_enabled=False):
     esc = html.escape
@@ -1686,7 +1712,9 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
                 f'<p><label for="report-{name}">{esc(label)}{required}</label>'
                 f'<textarea id="report-{name}" name="{name}" rows="{rows}" maxlength="2000" '
                 f'placeholder="{esc(hint, quote=True)}"{aria_required}>'
-                f'{esc(notes.get(name, ""))}</textarea></p>{ai_block}')
+                f'{esc(notes.get(name, ""))}</textarea></p>'
+                f'<p class="rp-print-text" data-print-text="{name}">{esc(notes.get(name, "").strip()) or "작성된 내용이 없습니다."}</p>'
+                f'{ai_block}')
         writing = (
             f'<form id="report-form" class="rp-prose" method="post" action="/reports">'
             f'<input type="hidden" name="week" value="{week}">'
@@ -1715,7 +1743,9 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
             'if(!review)return;const form=review.closest("form");'
             'const sync=()=>{if(!review.open)return;review.querySelectorAll("[data-report-preview]").forEach(el=>{'
             'el.textContent=form.elements[el.dataset.reportPreview].value.trim()||"작성된 내용이 없습니다.";});};'
-            'review.addEventListener("toggle",sync);form.addEventListener("input",sync);})();</script>'
+            'review.addEventListener("toggle",sync);form.addEventListener("input",sync);'
+            'form.addEventListener("input",e=>{const out=form.querySelector(`[data-print-text="${e.target.name}"]`);'
+            'if(out)out.textContent=e.target.value.trim()||"작성된 내용이 없습니다.";});})();</script>'
             + (AI_SCRIPT if ai_enabled else ""))
     else:
         # 읽는 사람 화면: 핵심 판단은 '지금 상태' 첫 줄에 이미 있으므로 되풀이하지 않는다. 비어 있는 칸은 감춘다.
@@ -1826,6 +1856,7 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
     {REPORT_STYLE}
     <div class="page-head rp-page-head"><div class="eyebrow">관제 · 보고</div><h1>보고서</h1><p>기간별 관제 현황을 요약하고, 핵심 판단을 적어 저장·인쇄합니다.</p></div>
     <div class="rp-view" data-scope="summary">
+    {demo_banner()}
     {draft_note}
     <p class="rp-print-stamp">{stamp}</p>
     <header class="panel rp-head">

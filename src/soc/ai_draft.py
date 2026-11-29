@@ -12,7 +12,6 @@
 5. 사용자당 분당 한도와 서버 전체 일일 한도로 비용과 남용을 묶는다.
 """
 import json
-import logging
 import os
 import re
 import threading
@@ -22,7 +21,6 @@ import urllib.request
 from collections import defaultdict, deque
 from datetime import date, timedelta
 
-LOG = logging.getLogger("soc.ai")
 API_URL = "https://api.openai.com/v1/chat/completions"
 # 프로젝트가 쓸 수 있는 모델은 계정마다 다르다. 다른 모델을 쓰려면 SOC_AI_MODEL 로 바꾼다.
 DEFAULT_MODEL = "gpt-4o-mini"

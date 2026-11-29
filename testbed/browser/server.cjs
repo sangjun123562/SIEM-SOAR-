@@ -93,8 +93,30 @@ class TerminalAgent extends https.Agent{
 // 단말마다 연결 풀을 따로 둔다. A의 연결을 B 요청에 재사용하지 않는다.
 const agents=Object.fromEntries(Object.keys(TERMINALS).map(key=>[key,new TerminalAgent(TERMINALS[key],{keepAlive:true,maxSockets:2,timeout:15000})]));
 for(const a of Object.values(agents))a.warm();
+// 차단된 단말에 보여 주는 화면. 사유·탐지 기준·해제 시간은 알려 주지 않는다. 단말 바꾸기는 시연 도구다.
+function blockedPage(key){
+ const options=Object.values(TERMINALS).map(t=>`<option value="${t.key}"${t.key===key?' selected':''}>${t.key} · ${t.ip}</option>`).join('');
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>접속 제한</title><style>
+:root{font-family:"Malgun Gothic",system-ui,sans-serif;color:#21324a;background:#f3f6fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;word-break:keep-all}
+.card{width:min(440px,100%);background:#fff;border:1px solid #e0e7ef;border-top:4px solid #943f3f;border-radius:12px;padding:32px 30px}h1{font-size:22px;margin:0 0 12px}p{font-size:14px;line-height:1.8;color:#52647c;margin:0}
+dl{display:flex;gap:12px;font-size:13px;margin:20px 0;padding:12px 14px;background:#f8fafd;border-radius:7px}dt{color:#78889b}dd{margin:0;font-weight:700}
+button,select{font:inherit}button{width:100%;min-height:44px;border:0;border-radius:6px;background:#235dce;color:#fff;font-weight:700;cursor:pointer}
+details{margin-top:22px;border-top:1px solid #e0e7ef;padding-top:12px;font-size:12px;color:#52647c}summary{cursor:pointer}select{width:100%;min-height:36px;margin-top:10px;border:1px solid #c7d3e2;border-radius:6px;background:#fff}</style></head><body>
+<main class="card" role="alert"><h1>접속이 제한되었습니다</h1><p>보안 정책에 따라 이 단말의 접속이 제한되었습니다. 관제 담당자에게 문의해 주세요.</p>
+<dl><dt>접속 IP</dt><dd>${TERMINALS[key].ip}</dd></dl><button type="button" onclick="location.reload()">다시 확인</button>
+<details><summary>보안 시연 도구</summary><select aria-label="접속 단말(IP)" onchange="document.cookie='${COOKIE}='+this.value+'; path=/; max-age=43200; SameSite=Strict';location.reload()">${options}</select></details></main></body></html>`;
+}
+function sendBlockedPage(res,key){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(blockedPage(key));}
 const json=(res,status,body)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(body));};
 
+// 열린 화면마다 3초 간격으로 묻는다. 같은 IP는 2초 동안 앞의 답을 다시 쓴다(화면을 새로 열 때는 항상 새로 확인한다).
+const blockCache=new Map();
+function cachedGatewayBlock(ip){
+ const hit=blockCache.get(ip);
+ if(hit&&Date.now()-hit.at<2000)return hit.value;
+ const value=hasGatewayBlock(ip);
+ blockCache.set(ip,{at:Date.now(),value});return value;
+}
 async function hasGatewayBlock(ip){
  try{
   const rules=await dockerAsync(['exec','capstone-a-gateway','iptables','-w','1','-S','GW_BLOCK'],1400);
@@ -113,6 +135,11 @@ const server=http.createServer(async (req,res)=>{
  if(!allowedHosts.has(req.headers.host)){res.writeHead(403);res.end('Host denied');return;}
  if(req.url==='/practice-reset'){try{await practiceReset.handle(req,res);}catch{res.writeHead(503);res.end('Reset request failed');}return;}
  const key=selectTerminal(req.headers.cookie);
+ // 열려 있는 업무 화면이 차단 여부를 확인한다. ERP로 보내지 않으므로 접속 기록이 쌓이지 않는다.
+ if(req.url==='/block-status'){
+  if(req.method!=='GET'){res.writeHead(405);res.end('Method not allowed');return;}
+  json(res,200,{blocked:await cachedGatewayBlock(TERMINALS[key].ip)});return;
+ }
  if(req.url==='/demo-terminals'){
   if(req.method!=='GET'){res.writeHead(405);res.end('Method not allowed');return;}
   ensureTunnel(key).catch(()=>{});
@@ -127,6 +154,7 @@ const server=http.createServer(async (req,res)=>{
   json(res,503,{error:'practice reset in progress'});return;
  }
  if(!(['/','/favicon.ico','/api/login','/api/logout','/api/session','/api/documents','/api/access-requests'].includes(urlPath)||/^\/api\/documents\/[0-9A-Za-z-]{1,64}$/.test(urlPath)||/^\/api\/access-requests\/[0-9A-Za-z-]{1,64}\/(approve|reject|revoke)$/.test(urlPath))){res.writeHead(404);res.end('Not found');return;}
+ if(req.method==='GET'&&urlPath==='/'&&await hasGatewayBlock(TERMINALS[key].ip)){sendBlockedPage(res,key);return;}
  if(active>=4){res.writeHead(503);res.end('Busy');return;}active++;
  res.once('close',()=>active--);
  // 선택한 단말이 꺼져 있으면 API 요청을 다른 단말로 바꿔 보내지 않고 거부한다.
@@ -163,12 +191,13 @@ const server=http.createServer(async (req,res)=>{
   const blocked=await hasGatewayBlock(terminal.ip);
   if(res.destroyed)return;
   const message=blocked
-   ? '이 IP는 게이트웨이에서 임시 차단되었습니다. 차단이 해제된 후 다시 접속하거나 관제 담당자에게 문의하세요.'
+   ? '보안 정책에 따라 이 단말의 접속이 제한되었습니다. 관제 담당자에게 문의해 주세요.'
    : `${terminal.label}(${terminal.ip})에서 ERP에 연결할 수 없습니다. 단말 상태를 확인한 뒤 다시 시도하세요.`;
   if(urlPath.startsWith('/api/')){
    json(res,blocked?403:502,{error:blocked?'gateway ip temporarily blocked':'upstream unavailable'});
    return;
   }
+  if(blocked&&urlPath==='/'){sendBlockedPage(res,routeKey);return;}
   res.writeHead(blocked?403:502,{'cache-control':'no-store','content-type':'text/plain; charset=utf-8'});
   res.end(message);
  });

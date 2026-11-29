@@ -17,6 +17,7 @@ import ipaddress
 import json
 import os
 import re
+import time
 import uuid
 from urllib.parse import urlsplit
 
@@ -93,6 +94,10 @@ def seed_documents():
         conn.execute("SELECT pg_advisory_xact_lock(8451)")
         login_access.ensure_schema(conn)
         account_lock.ensure_schema(conn)
+        # 관제가 IP를 차단하면 그 IP에서 이미 만든 로그인은 무효가 된다. 시각은 앱 시계(epoch 초)로 비교한다.
+        conn.execute("CREATE TABLE IF NOT EXISTS ip_session_revocations ("
+                     " client_ip TEXT PRIMARY KEY, revoked_at DOUBLE PRECISION NOT NULL,"
+                     " revoked_by TEXT NOT NULL, approval_id TEXT NOT NULL)")
         conn.execute(
             "CREATE TABLE IF NOT EXISTS documents ("
             " id BIGSERIAL PRIMARY KEY,"
@@ -280,14 +285,16 @@ def current_user():
             """
             SELECT id, username, department, role, session_version,
                 EXISTS (SELECT 1 FROM account_revocations WHERE user_id = users.id
-                        AND restored_at IS NULL) AS is_revoked
+                        AND restored_at IS NULL) AS is_revoked,
+                EXISTS (SELECT 1 FROM ip_session_revocations WHERE client_ip = %s
+                        AND revoked_at >= %s) AS is_ip_revoked
             FROM users WHERE id = %s
-            """, (uid,),
+            """, (session.get("ip") or g.client_ip, session.get("at", 0), uid),
         ).fetchone()
     except psycopg.Error:
         close_db()                                   # 끊어진 연결은 버린다
         return None
-    if row is None or row.get("is_revoked") or session.get("version", 0) != row.get("session_version", 0):
+    if row is None or row.get("is_revoked") or row.get("is_ip_revoked") or session.get("version", 0) != row.get("session_version", 0):
         session.clear()
         return None
     return row
@@ -387,6 +394,7 @@ def login():
     session.permanent = True
     session["uid"] = user["id"]                      # 부서·직급은 쿠키에 넣지 않는다(current_user가 DB에서 읽는다)
     session["version"] = user.get("session_version", 0)
+    session["ip"], session["at"] = g.client_ip, time.time()   # IP 차단 때 이 로그인을 폐기할 수 있게 남긴다
     audit("login_success", "success", 200, username=user["username"], department=user["department"], role=user["role"])
     return jsonify({"username": user["username"], "department": user["department"], "role": user["role"]})
 
@@ -431,6 +439,37 @@ def manage_login_access(request_id):
     except psycopg.Error:
         close_db()
         return fail(503, "service unavailable")
+
+
+@app.post("/internal/ip-sessions/revoke")
+def revoke_ip_sessions():
+    """관제가 IP를 차단할 때 그 IP의 기존 로그인을 폐기한다. 차단이 풀려도 다시 로그인해야 한다."""
+    if not _is_soc_controller():
+        return fail(404, "not found")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return fail(400, "invalid request")
+    operator, approval_id = data.get("operator"), data.get("approval_id")
+    try:
+        client_ip = str(ipaddress.ip_address(data.get("client_ip") or ""))
+    except ValueError:
+        return fail(400, "invalid request")
+    if not all(isinstance(v, str) and v and v.isprintable() and len(v) <= 64 for v in (operator, approval_id)):
+        return fail(400, "invalid request")
+    try:
+        conn = _conn()
+        with conn.transaction():
+            conn.execute(
+                "INSERT INTO ip_session_revocations (client_ip, revoked_at, revoked_by, approval_id) "
+                "VALUES (%s, %s, %s, %s) ON CONFLICT (client_ip) DO UPDATE SET revoked_at = EXCLUDED.revoked_at, "
+                "revoked_by = EXCLUDED.revoked_by, approval_id = EXCLUDED.approval_id",
+                (client_ip, time.time(), operator, approval_id))
+            audit("ip_sessions_revoked", "success", 200, operator=operator,
+                  revoked_ip=client_ip, approval_id=approval_id)
+    except (psycopg.Error, OSError):
+        close_db()
+        return fail(503, "service unavailable")
+    return jsonify({"status": "ok", "client_ip": client_ip})
 
 
 @app.route("/internal/account-locks/<incident_id>", methods=["GET", "POST"])

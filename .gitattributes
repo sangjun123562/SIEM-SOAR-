@@ -5,3 +5,5 @@ Dockerfile text eol=lf
 *.conf text eol=lf
 docker-compose*.yml text eol=lf
 Caddyfile text eol=lf
+# 대시보드 화면에 끼워 넣는 CSS·JS
+src/soc/assets/* text eol=lf

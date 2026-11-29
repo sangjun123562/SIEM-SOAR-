@@ -20,6 +20,9 @@
     └── dashboard_spec.md      # 관제 앱 및 Grafana 표시 항목, 조치 API 계약
 ```
 
+> **2026-11-29 변경:** 대시보드의 CSS·JavaScript는 `src/soc/dashboard.py`에서 분리해 `src/soc/assets/`에 둔다. 화면 모양·동작 스크립트는 그 파일을 고친 뒤 대시보드를 다시 빌드한다.
+> 발표용 가상 데이터 화면은 `demo/demo.ps1`(`seed`·`on`·`off`)로 전환한다. 실제 DB와 별도인 `soc_demo`를 쓰며 시연 모드에서는 차단·잠금이 실행되지 않는다.
+
 > 향후 추가 예정: B 담당(`samples/`, `src/soc/`, `tests/`), A 담당(`testbed/`, `gateway/`, `caddy/`, `erp/`)
 
 ## 빠른 시작 (1일 차 기준)
