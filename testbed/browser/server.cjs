@@ -109,6 +109,14 @@ details{margin-top:22px;border-top:1px solid #e0e7ef;padding-top:12px;font-size:
 function sendBlockedPage(res,key){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(blockedPage(key));}
 const json=(res,status,body)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(body));};
 
+// 열린 화면마다 3초 간격으로 묻는다. 같은 IP는 2초 동안 앞의 답을 다시 쓴다(화면을 새로 열 때는 항상 새로 확인한다).
+const blockCache=new Map();
+function cachedGatewayBlock(ip){
+ const hit=blockCache.get(ip);
+ if(hit&&Date.now()-hit.at<2000)return hit.value;
+ const value=hasGatewayBlock(ip);
+ blockCache.set(ip,{at:Date.now(),value});return value;
+}
 async function hasGatewayBlock(ip){
  try{
   const rules=await dockerAsync(['exec','capstone-a-gateway','iptables','-w','1','-S','GW_BLOCK'],1400);
@@ -130,7 +138,7 @@ const server=http.createServer(async (req,res)=>{
  // 열려 있는 업무 화면이 차단 여부를 확인한다. ERP로 보내지 않으므로 접속 기록이 쌓이지 않는다.
  if(req.url==='/block-status'){
   if(req.method!=='GET'){res.writeHead(405);res.end('Method not allowed');return;}
-  json(res,200,{blocked:await hasGatewayBlock(TERMINALS[key].ip)});return;
+  json(res,200,{blocked:await cachedGatewayBlock(TERMINALS[key].ip)});return;
  }
  if(req.url==='/demo-terminals'){
   if(req.method!=='GET'){res.writeHead(405);res.end('Method not allowed');return;}

@@ -8,6 +8,7 @@ demo-seed/ 로 남기고, 시연 모드 화면에는 '시연용 가상 데이터
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 import uuid
@@ -276,15 +277,17 @@ def respond(incidents):
                                     "approver1", fmt(approved), fmt(expires), status, response)
             approvals.append((inc, record, {"rejected": "open", "released": "released", "expired": "released"}[status],
                               fmt(released if status == "released" else expires)))
-        if True:
-            rejected = inc.block_rule_eligible and approvals[-1][1].status == "rejected"
-            decision = "benign" if rejected else "threat" if inc.block_rule_eligible else                 ("benign", "threat", "threat", "insufficient")[count % 4]
-            reason = {"benign": "업무 중 발생한 실수로 확인", "threat": "반복 시도 확인, 계정 점검 완료",
-                      "insufficient": "추가 근거 없음, 재발 시 재검토"}[decision]
-            when = (created + timedelta(hours=rng.randint(1, 20))).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
-            reviews.append(({a.alert_id: "" for a in inc.alerts},
-                            IncidentReview(uuid.uuid5(_NS, "r" + inc.incident_id).hex, "closed",
-                                           "approver1", decision, reason, when)))
+        rejected = inc.block_rule_eligible and approvals[-1][1].status == "rejected"
+        if inc.block_rule_eligible:
+            decision = "benign" if rejected else "threat"
+        else:
+            decision = ("benign", "threat", "threat", "insufficient")[count % 4]
+        reason = {"benign": "업무 중 발생한 실수로 확인", "threat": "반복 시도 확인, 계정 점검 완료",
+                  "insufficient": "추가 근거 없음, 재발 시 재검토"}[decision]
+        when = (created + timedelta(hours=rng.randint(1, 20))).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+        reviews.append(({a.alert_id: "" for a in inc.alerts},
+                        IncidentReview(uuid.uuid5(_NS, "r" + inc.incident_id).hex, "closed",
+                                       "approver1", decision, reason, when)))
     return approvals, reviews
 
 
@@ -308,7 +311,6 @@ OCTOBER = ("10월은 대체로 안정적이었습니다. 로그인 반복 실패
 
 
 def main() -> int:
-    import os
     storage = PostgresSocStorage(os.environ["SOC_DB_DSN"])
     with storage._conn.cursor() as cur:
         cur.execute("SELECT current_database()")

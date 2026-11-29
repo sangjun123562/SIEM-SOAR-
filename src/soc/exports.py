@@ -39,8 +39,8 @@ UI = r'''<style>
 @page{size:A4 landscape;margin:12mm}
 html,body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;background:var(--bg)!important;color:var(--text)!important}
 body,.app,.layout,.content{display:block!important;width:auto!important;margin:0!important;padding:0!important;background:var(--bg)!important;color:var(--text)!important}
-.sidebar,.topbar,.foot,.export-actions,.export-button,.pop-overlay,button,form,.filter-chip-bar{display:none!important}
-.panel,.mini-card,.stat-card{box-shadow:none!important;break-inside:avoid;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--text)!important}
+.sidebar,.topbar,.foot,.export-actions,.export-button,button,form,.filter-chip-bar {display:none!important}
+.panel {box-shadow:none!important;break-inside:avoid;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--text)!important}
 details>*:not(summary){display:block!important} .print-stamp{display:block!important;font-size:11px;margin-bottom:12px}
 table{width:100%!important}th,td{color:var(--text)!important;border-color:var(--line)!important}a{color:var(--accent)!important}
 body.print-flow .content>*:not(.print-stamp):not(.panel){display:none!important}

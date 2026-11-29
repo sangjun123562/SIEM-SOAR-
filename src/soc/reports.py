@@ -13,7 +13,6 @@ KST = timezone(timedelta(hours=9))
 # summary 는 사람이 쓰는 결론이다. 기계가 만든 사실 문장은 notes 에 저장하지 않는다.
 # 후속 조치는 자유 서술이 아니라 report_followups 장부로 옮겼다. 옛 확정본의 notes["followup"] 은 읽기만 한다.
 FIELDS = (("summary", "핵심 판단"), ("assessment", "판단 근거"), ("opinion", "필요한 결정·요청"))
-HUMAN_ONLY_FIELDS = frozenset({"summary", "assessment", "opinion"})
 
 # 지표 정의는 한 곳에서만 쓴다. title 속성(호버 전용)으로는 내보내지 않고 각주 절에 싣는다.
 DEFINITIONS = (
@@ -34,7 +33,6 @@ FOLLOWUP_ACTIVE = ("open", "doing", "waiting")
 FOLLOWUP_NEEDS_NOTE = {"done": "완료 근거", "dropped": "미채택 사유"}
 FOLLOWUP_CARRY_FLAG = 3  # 이 횟수 이상 이월되면 글자로 표시한다. 담당자별 집계·순위는 만들지 않는다.
 BLOCK_DONE = frozenset({"applied", "released", "expired"})
-BLOCK_SETTLED = BLOCK_DONE | {"rejected"}
 # 미결 경과일 버킷: (라벨, 하한, 상한). 마지막 버킷은 상한이 없다. 고정 축이라 0건 행도 그대로 둔다.
 # 사건 목록과 같은 표기. 영어 원문(high 등)을 화면에 그대로 내지 않는다.
 SEVERITY_LABELS = {"critical": "긴급", "high": "높음", "medium": "중간", "low": "낮음", "info": "정보"}
@@ -474,10 +472,8 @@ REPORT_STYLE = """<style>
   padding:7px 10px;font-size:12px;color:var(--text-2);background:var(--sunken);
   border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
 .rp-readout a[hidden] {display:none}
-.rp-plot-wrap {display:grid;grid-template-columns:minmax(40px,auto) minmax(0,1fr)}
 .rp-scale {display:flex;flex-direction:column;justify-content:space-between;height:var(--plot-height);
   padding-right:8px;text-align:right;font-size:12px;color:var(--text-3)}
-.rp-plot-scroll {overflow-x:auto}
 .rp-plot {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));
   min-width:max(100%,calc(var(--columns) * 22px));
   background:linear-gradient(var(--line-soft),var(--line-soft)) 0 calc(var(--plot-height) / 2)/100% 1px no-repeat}
@@ -485,13 +481,11 @@ REPORT_STYLE = """<style>
   font:inherit;min-width:0;cursor:pointer}
 @media (hover:hover) {.rp-point:hover {background:var(--raised)}}
 .rp-point[aria-pressed=true] {background:var(--raised)}
-.rp-point[aria-pressed=true] .rp-point-label {text-decoration:underline;text-underline-offset:.2em}
 .rp-point:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .rp-bars {display:flex;justify-content:center;align-items:flex-end;gap:clamp(1px,.45vw,4px);
   height:var(--plot-height);border-bottom:1px solid var(--line)}
 .rp-bars span {width:min(16%,8px);height:var(--value);box-sizing:border-box;print-color-adjust:exact}
 .rp-bars span[data-zero] {border:0}
-.rp-point-label {display:grid;align-content:center;min-height:28px;font-size:12px;line-height:1.1;color:var(--text-3)}
 .rp-table {overflow-x:auto;margin-top:10px}
 .rp-table th,.rp-table td {padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
 .rp-table th:first-child,.rp-table td:first-child {text-align:left}
@@ -538,8 +532,6 @@ i.rp-g-na {display:inline-block;width:10px;height:0 !important;border:0;border-b
 .rp-ing-axis span {border-left:1px solid var(--line);padding-left:4px;overflow:hidden;white-space:nowrap}
 .rp-g-na {border:1px dashed var(--line)}
 i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizing:border-box}
-.rp-ing-line {grid-column:2;margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--text-2)}
-.rp-ing-line b {color:var(--text);margin-right:8px}
 .rp-fu-list {list-style:none;padding:0;margin:0;border-top:1px solid var(--line-soft)}
 .rp-fu {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:12px 10px;border-bottom:1px solid var(--line-soft)}
 .rp-fu-text {margin:0;font-size:14px;line-height:1.6;color:var(--text)}
@@ -597,8 +589,6 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
 .rp-q {padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);min-width:0}
 .rp-q h3 {margin:0;font-size:15px;font-weight:600;color:var(--text)}
 .rp-q h4 {margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--text-3)}
-.rp-q-num {margin:4px 0 0;font-size:13px;color:var(--text-2)}
-.rp-q-num b {font-size:32px;font-weight:600;letter-spacing:-0.03em;color:var(--text);margin-right:2px}
 .rp-q-head {margin:0 0 10px;font-size:14px;font-weight:600;color:var(--text)}
 .rp-q-verdict {margin:10px 0 6px;font-size:13px;color:var(--text-2)}
 .rp-q-verdict b {color:var(--text)}
@@ -745,7 +735,6 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
   details:not([open]) > :not(summary) {display:block !important}
   /* 최신 크로미움은 접힌 details 안쪽을 ::details-content 로 숨긴다. 위 규칙만으로는 인쇄에 안 나온다. 선택자가 달라 별도 규칙으로 둔다. */
   details:not([open])::details-content {content-visibility:visible !important;display:block !important}
-  .rp-plot-scroll {overflow:visible !important}
   .rp-plot {min-width:0 !important}
   .rp-bars span, .rp-strip, .rp-cell {print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .rp-cell[data-state="unknown"], .rp-cell[data-impact="hit"], .rp-age-row[data-old]:not([data-zero])
