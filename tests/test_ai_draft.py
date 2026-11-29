@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from soc.ai_draft import (AiConfig, AiError, DailyCap, RateLimiter, assert_safe_facts, build_facts, count_checked_numbers,
                           extract_numbers, generate, invalid_numbers, preview, validate_output)
-from soc.dashboard import AuthConfig, DbDashboardStore, make_handler, parse_user_roles
+from soc.dashboard import AuthConfig, DbDashboardStore, make_handler
 from soc.reports import ReportRepository, report_key, report_period
 from soc.storage import SQLiteSocStorage
 
@@ -177,7 +177,7 @@ class HttpTests(unittest.TestCase):
     def _server(self):
         storage = SQLiteSocStorage()
         self.addCleanup(storage.close)
-        auth = AuthConfig(username="ops", password="test", roles=parse_user_roles("", "ops"))
+        auth = AuthConfig(username="ops", password="test", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(DbDashboardStore(storage), auth_config=auth))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

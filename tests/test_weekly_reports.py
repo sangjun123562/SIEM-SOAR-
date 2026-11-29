@@ -13,7 +13,7 @@ from urllib.request import HTTPCookieProcessor, build_opener
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from soc.dashboard import AuthConfig, DbDashboardStore, _parse_utc, make_handler, parse_user_roles
+from soc.dashboard import AuthConfig, DbDashboardStore, _parse_utc, make_handler
 from soc.reports import AGING_BUCKETS, ReportRepository, report_body, report_key, report_period, week_start, weekly_snapshot
 from soc.storage import SQLiteSocStorage
 
@@ -35,7 +35,7 @@ class WeeklyReportTests(unittest.TestCase):
     def test_http_workflow_and_read_only_role(self):
         storage = SQLiteSocStorage()
         self.addCleanup(storage.close)
-        auth = AuthConfig(username="ops", password="test", roles=parse_user_roles("", "ops"))
+        auth = AuthConfig(username="ops", password="test", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         handler = make_handler(DbDashboardStore(storage), auth_config=auth)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -84,7 +84,7 @@ class WeeklyReportTests(unittest.TestCase):
     def test_saved_draft_can_be_printed_downloaded_and_mailed(self):
         storage = SQLiteSocStorage()
         self.addCleanup(storage.close)
-        auth = AuthConfig(username="ops", password="test", roles=parse_user_roles("", "ops"))
+        auth = AuthConfig(username="ops", password="test", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         handler = make_handler(DbDashboardStore(storage), auth_config=auth)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)

@@ -60,7 +60,8 @@ elif [ "$MODE" = multi-ip ]; then
 else echo "사용법: $0 spray|multi-ip"; exit 2; fi
 
 echo "== 2. 담당자 로그인 → 조사용 사건 조회(최대 15초 대기)"
-envval SOC_OPERATOR_PASSWORD | { read -r PW; printf 'username=%s&password=%s' "$(envval SOC_OPERATOR_USER)" "$PW"; } > "$JARU.form"
+[ -n "$(envval SOC_TEST_PASSWORD)" ] || { bad "루트 .env에 SOC_TEST_USER·SOC_TEST_PASSWORD가 없다(관리자 계정 평문 비밀번호, 자동 검증 로그인용)"; exit 1; }
+envval SOC_TEST_PASSWORD | { read -r PW; printf 'username=%s&password=%s' "$(envval SOC_TEST_USER)" "$PW"; } > "$JARU.form"
 dash -X POST "$DASH/login" --data-binary "@$JAR.form"; rm -f "$JARU.form"
 { [ "$OUT" = 303 ] || [ "$OUT" = 302 ]; } && ok "담당자 로그인($OUT)" || { bad "로그인 $OUT"; exit 1; }
 for i in 1 2 3; do sleep 5; INC=$(incidents | pick "$TITLE" "$SINCE" "${NEED[@]}"); [ -n "$INC" ] && break; done

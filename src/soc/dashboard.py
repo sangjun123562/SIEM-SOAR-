@@ -127,33 +127,73 @@ class LoginRateLimiter:
             self._locked_until.pop(key, None)
 
 
-# ───────────── 아이디별 역할 (비밀번호는 모두 같고, 아이디로 권한을 나눈다) ─────────────
+# ───────────── 계정별 비밀번호와 역할 ─────────────
 ROLE_LABELS = {"analyst": "분석가", "approver": "승인자", "admin": "관리자"}
 ROLE_PERMISSIONS = {
     "analyst": frozenset({"view"}),                              # 조회만
     "approver": frozenset({"view", "approve", "release", "report_write", "incident_review"}),
     "admin": frozenset({"view", "approve", "release", "reset", "report_write", "incident_review"}),
 }
-DEFAULT_USER_ROLES = {"analyst1": "analyst", "approver1": "approver", "admin1": "admin"}
 _ACTIVE_ROLES: dict[str, str] = {}
 
+# 비밀번호는 되돌릴 수 없는 해시로만 보관한다. 외부 라이브러리 없이 표준 pbkdf2를 쓴다.
+PASSWORD_HASH_ALGO = "pbkdf2_sha256"
+PASSWORD_HASH_ITERATIONS = 200_000
 
-def parse_user_roles(spec: str, operator_user: str) -> dict[str, str]:
-    """'아이디:역할,아이디:역할' 문자열을 아이디→역할 표로 바꾼다. 기존 운영자 아이디는 항상 관리자다.
 
-    spec이 비어 있으면 기본 계정(analyst1, approver1, admin1)을 쓴다. 알 수 없는 역할은 건너뛴다.
+def hash_password(password: str, *, salt: bytes | None = None, iterations: int = PASSWORD_HASH_ITERATIONS) -> str:
+    """평문 비밀번호를 'pbkdf2_sha256.반복수.소금.해시' 한 줄로 바꾼다.
+
+    칸 구분은 점이다. Docker Compose가 .env 값 안의 '$'를 변수로 바꿔 버리므로 쓰지 않는다.
     """
-    roles: dict[str, str] = {operator_user: "admin"}
-    items = spec.strip()
-    if not items:
-        roles.update(DEFAULT_USER_ROLES)
-        return roles
-    for part in items.split(","):
-        name, _, role = part.partition(":")
-        name, role = name.strip(), role.strip()
-        if name and role in ROLE_PERMISSIONS:
-            roles[name] = role
-    return roles
+    salt_bytes = secrets.token_bytes(16) if salt is None else salt
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_bytes, iterations)
+    return f"{PASSWORD_HASH_ALGO}.{iterations}.{salt_bytes.hex()}.{digest.hex()}"
+
+
+def verify_password(password: str, stored: str | None) -> bool:
+    """입력 비밀번호를 같은 방식으로 해시해 저장값과 비교한다."""
+    if not stored:
+        return False
+    try:
+        algo, iterations_str, salt_hex, digest_hex = stored.split(".", 3)
+        if algo != PASSWORD_HASH_ALGO:
+            return False
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations_str)
+        )
+    except Exception:
+        return False
+    return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+# 없는 아이디로 로그인해도 해시 계산 시간이 같게 만들어, 응답 속도로 계정 존재를 알아내지 못하게 한다.
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_hex(16))
+
+
+def parse_users(spec: str) -> dict[str, tuple[str, str]]:
+    """'아이디:역할:해시,아이디:역할:해시' 문자열을 아이디→(역할, 비밀번호 해시) 표로 바꾼다.
+
+    계정이 하나도 없으면 ValueError를 낸다(설정을 빠뜨린 채 뜨지 않게 한다).
+    """
+    users: dict[str, tuple[str, str]] = {}
+    for part in spec.split(","):
+        item = part.strip()
+        if not item:
+            continue
+        name, _, rest = item.partition(":")
+        role, _, pw_hash = rest.partition(":")
+        name, role, pw_hash = name.strip(), role.strip(), pw_hash.strip()
+        if not name:
+            continue
+        if role not in ROLE_PERMISSIONS:
+            raise ValueError(f"SOC_USERS: '{name}' 계정의 역할 '{role}'을 알 수 없습니다. {sorted(ROLE_PERMISSIONS)} 중 하나여야 합니다.")
+        if not pw_hash.startswith(f"{PASSWORD_HASH_ALGO}."):
+            raise ValueError(f"SOC_USERS: '{name}' 계정에 비밀번호 해시가 없습니다. 'python -m soc.hashpw'로 만들어 넣으세요.")
+        users[name] = (role, pw_hash)
+    if not users:
+        raise ValueError("SOC_USERS가 비어 있습니다. '아이디:역할:해시' 형식으로 계정을 최소 한 개 설정하세요.")
+    return users
 
 
 def role_of(username: str | None) -> str | None:
@@ -171,18 +211,27 @@ class AuthConfig:
 
     def __init__(
         self,
-        username: str,
-        password: str,
+        username: str | None = None,
+        password: str | None = None,
         secret: str | None = None,
         ttl_seconds: int = 3600,
         max_login_failures: int = 5,
         lockout_seconds: int = 60,
         roles: dict[str, str] | None = None,
+        users: dict[str, tuple[str, str]] | None = None,
     ) -> None:
-        self.username = username
-        self.password = password
-        # 역할표가 없으면 기존처럼 운영자 한 명(관리자)만 있다.
-        self.roles = dict(roles) if roles else {username: "admin"}
+        # 운영에서는 users(아이디→(역할, 비밀번호 해시))만 쓴다.
+        # username/password는 시험·로컬 개발 편의용이며, 받은 평문을 즉시 해시로 바꿔 보관한다.
+        if users:
+            self.users = {name: (role, pw_hash) for name, (role, pw_hash) in users.items()}
+        else:
+            if not username:
+                raise ValueError("AuthConfig: users 또는 username이 필요합니다.")
+            table = dict(roles) if roles else {}
+            table.setdefault(username, "admin")
+            pw_hash = hash_password(password) if password else ""
+            self.users = {name: (role, pw_hash) for name, role in table.items()}
+        self.roles = {name: role for name, (role, _) in self.users.items()}
         _ACTIVE_ROLES.clear()
         _ACTIVE_ROLES.update(self.roles)
         self.secret = (secret or secrets.token_hex(32)).encode("utf-8")
@@ -193,15 +242,12 @@ class AuthConfig:
         )
 
     def verify_credentials(self, username: str, password: str) -> bool:
-        if not self.password:
+        entry = self.users.get(username)
+        if entry is None or not entry[1]:
+            # 없는 아이디·비밀번호 없는 계정도 같은 시간을 쓰게 해, 아이디 존재를 추측하지 못하게 한다.
+            verify_password(password, _DUMMY_PASSWORD_HASH)
             return False
-        # 등록된 아이디 중 하나와 같은지 모두 비교한다(어디서 멈추는지로 아이디 존재를 추측하지 못하게).
-        user_ok = False
-        for known in self.roles:
-            if hmac.compare_digest(username.encode("utf-8"), known.encode("utf-8")):
-                user_ok = True
-        pass_ok = hmac.compare_digest(password.encode("utf-8"), self.password.encode("utf-8"))
-        return user_ok and pass_ok
+        return verify_password(password, entry[1])
 
     def sign_session(self, username: str) -> str:
         exp = int(time.time()) + self.ttl_seconds
@@ -6428,12 +6474,11 @@ if __name__ == "__main__":
         client = ActionApiClient(action_url, action_token) if (action_url and action_token) else None
         pg_storage = PostgresSocStorage(db_dsn)
         db_store: DbDashboardStore | DashboardStore = DbDashboardStore(pg_storage, action_client=client)
-        op_user = os.environ.get("SOC_OPERATOR_USER", "soc-operator")
-        op_pass = os.environ.get("SOC_OPERATOR_PASSWORD", "")
         sess_secret = os.environ.get("SOC_SESSION_SECRET", "")
+        # 계정은 SOC_USERS 하나로만 정한다. 형식이 틀리거나 비어 있으면 뜨지 않고 멈춘다.
         auth = AuthConfig(
-            username=op_user, password=op_pass, secret=sess_secret or None,
-            roles=parse_user_roles(os.environ.get("SOC_USERS", ""), op_user),
+            secret=sess_secret or None,
+            users=parse_users(os.environ.get("SOC_USERS", "")),
         )
         login_access_token = os.environ.get("ERP_LOGIN_ACCESS_TOKEN", "").strip()
         login_access_client = LoginAccessClient(login_access_token) if login_access_token else None

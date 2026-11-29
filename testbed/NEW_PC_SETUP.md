@@ -19,8 +19,9 @@ bash testbed/scripts/setup_all.sh --check        # 1) 점검만(아무것도 만
 bash testbed/scripts/setup_all.sh                # 2) 설치·실행·망 검증·대시보드 확인
 ```
 3) ERP 브라우저 입구: PowerShell에서 `.\testbed\browser\start.ps1` (포그라운드, 창을 닫으면 종료). 숨김 자동 재시작은 `.\testbed\browser\start.ps1 -Background`, 정지는 `.\testbed\browser\stop.ps1`.
-4) 브라우저: ERP http://localhost:18888 , 대시보드 http://localhost:8050 (아이디 `soc-operator`,
-   비밀번호는 루트 `.env`의 `SOC_OPERATOR_PASSWORD`를 직접 열어 확인)
+4) 브라우저: ERP http://localhost:18888 , 대시보드 http://localhost:8050
+   (아이디 `eldi`·`sangjun`·`mg`. 계정마다 비밀번호가 다르고 해시로만 저장돼 있어 `.env`에서 읽을 수 없다.
+   비밀번호를 모르면 `python -m soc.hashpw <아이디> <역할>`로 새로 만들어 `.env`의 `SOC_USERS` 해당 줄을 바꾼다)
 
 ## 동작 확인 (실제 시험)
 ```bash

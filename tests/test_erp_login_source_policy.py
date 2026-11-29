@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from soc.collector import collect_file
-from soc.dashboard import AuthConfig, DashboardStore, make_handler, parse_user_roles
+from soc.dashboard import AuthConfig, DashboardStore, make_handler
 from soc.detector import LOGIN_SOURCE_DENIED_RULE_ID
 from soc.incident_service import build_incidents
 from soc.repository import SocRepository
@@ -171,7 +171,7 @@ class ErpLoginSourcePolicyTests(unittest.TestCase):
         self.addCleanup(storage.close)
         collect_file("erp", self.log_path, storage, collection_mode="live")
         incident, = build_incidents(*SocRepository(storage).fetch_raw_and_events())
-        auth = AuthConfig("ops", "pw", roles=parse_user_roles("", "ops"))
+        auth = AuthConfig("ops", "pw", roles={"ops": "admin", "analyst1": "analyst", "approver1": "approver", "admin1": "admin"})
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(
             DashboardStore([incident]), auth, login_access_client=client,
         ))

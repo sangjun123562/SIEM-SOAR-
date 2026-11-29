@@ -35,14 +35,14 @@
 **먼저 맞출 것 (강의실 PC는 `.env`가 따로 있다)**
 1. `git checkout eldi && git pull origin main`(최신 main을 eldi에 merge) 후 Docker Desktop을 켠다. PowerShell에서는 `C:\Program Files\Docker\Docker\resources\bin`을 PATH에 추가한다.
 2. `cd testbed && bash scripts/init_env.sh` — 새 데모 계정 비밀번호(`DEMO_PW_DAVE·ERIN·FRANK`)가 없으면 **덧붙인다**(기존 값은 유지, 값은 출력하지 않음).
-3. 루트 `.env`: `SOC_OPERATOR_PASSWORD`를 팀이 통일한 시연 비밀번호로 맞춘다(PC마다 다를 수 있음). 초기화 버튼이 필요하면 `SOC_ENABLE_PRACTICE_RESET=1`(관제 기록을 **백업 없이** 지움).
+3. 루트 `.env`: `SOC_USERS`에 계정 세 개를 넣는다(형식 `아이디:역할:해시`를 쉼표로 이어 붙인 **한 줄**). 해시는 `python -m soc.hashpw <아이디> <역할>`로 만들며 비밀번호는 화면에 보이지 않는다. `SOC_USERS`가 비면 대시보드가 뜨지 않는다. 초기화 버튼이 필요하면 `SOC_ENABLE_PRACTICE_RESET=1`(관제 기록을 **백업 없이** 지움).
 4. ERP: `cd testbed && docker compose up -d --build erp && docker compose up -d route-erp` — ERP를 다시 만들면 라우팅이 사라지므로 `route-erp`를 꼭 다시 올린다. 이어서 `.\testbed\browser\stop.ps1` → `.\testbed\browser\start.ps1 -Background`(입구 재시작, 새 계정 비밀번호·허용 주소 반영). 새 표(`documents`, `access_requests`)와 계정은 시작할 때 자동으로 만들어진다.
 5. 관제: `docker compose -f docker-compose.soc.yml --profile live up -d --build soc-collector soc-dashboard` — **탐지 코드는 컬렉터에서 돈다. 대시보드만 빌드하면 새 룰이 안 돈다.**
-6. 확인: ERP 입구 http://127.0.0.1:18888 (계정 선택 시 비밀번호 자동 입력), 대시보드 http://127.0.0.1:8050 (`soc-operator`·`analyst1`·`approver1`·`admin1`, 비밀번호 공통). 측정·접속은 `localhost`보다 `127.0.0.1`이 빠르다(IPv6 지연).
+6. 확인: ERP 입구 http://127.0.0.1:18888 (계정 선택 시 비밀번호 자동 입력), 대시보드 http://127.0.0.1:8050 (`eldi`=admin·`sangjun`=approver·`mg`=analyst, **계정마다 비밀번호가 다르다**). 측정·접속은 `localhost`보다 `127.0.0.1`이 빠르다(IPv6 지연).
 7. 시험: `python -I -m unittest discover -s tests -p "test_*.py"`(74건, 1 skip), `node testbed/browser/practice-reset.test.cjs`(6건).
 
 **주의**
-- 시연 계정(대시보드 analyst1·approver1·admin1)은 **비밀번호가 모두 같다.** 역할 분리는 표시·실수 방지용이며, 최종 단계에서 `SOC_USERS=이름:역할:해시` 형태의 계정별 비밀번호로 바꾸고 기본 계정 자동 활성화를 끈다(자동 보안 점검이 HIGH로 두 번 지적, 교육 중에는 통일 유지로 결정).
+- **2026-11-29 완료:** 대시보드 계정을 `SOC_USERS=아이디:역할:해시`(계정별 비밀번호, pbkdf2-sha256 20만 회)로 바꿨다. 공용 비밀번호(`SOC_OPERATOR_PASSWORD`), 기본 계정 자동 생성(`analyst1`·`approver1`·`admin1`), 운영자 계정(`soc-operator`), 안 쓰이던 `SOC_ADMIN_USERS`는 제거했다. 계정은 `eldi`(admin)·`sangjun`(approver)·`mg`(analyst) 세 개다. 자동 보안 점검이 HIGH로 두 번 지적한 항목을 해소했다. **각 PC에서 `.env`의 `SOC_USERS`를 새로 넣어야 대시보드가 뜬다.**
 - ERP 동시 요청·DB 중지 시험은 18888 입구가 약하다. 컨테이너 안에서 `docker exec -i capstone-a-erp python -`로 `127.0.0.1:8000`에 직접 보낸다(`-d`는 표준입력을 못 받으니 호스트에서 `&`).
 - ERP 구매 업무는 2026-11-18에 의도적으로 제거했다(복원 금지). ERP에 가짜 통계·가짜 경보를 넣지 않는다.
 
