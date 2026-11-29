@@ -737,9 +737,11 @@ def _page_shell(
             auth_box = '<div class="side-user"><a href="/login" class="btn-ghost" style="display:flex;justify-content:center;">담당자 로그인 →</a></div>'
 
     def _nav_link(href: str, label: str, icon: str, is_active: bool) -> str:
+        # 중괄호 안에 따옴표·역슬래시를 쓰지 않는다(파이썬 3.12부터만 되는 문법).
+        active_cls = " active" if is_active else ""
+        current_attr = ' aria-current="page"' if is_active else ""
         return (
-            f'<a class="nav-link{" active" if is_active else ""}" href="{href}"'
-            f'{" aria-current=\"page\"" if is_active else ""}>'
+            f'<a class="nav-link{active_cls}" href="{href}"{current_attr}>'
             f'<span class="nav-icon">{icon}</span><span>{label}</span></a>'
         )
 
@@ -3531,8 +3533,11 @@ def render_permissions_page(
             "uname": uname, "udept": udept, "urole": urole_raw, "is_rev": is_rev, "base": base_list, "limited": limited_list,
             "special": special_list, "secret": secret_special, "soon": soon_special, "soonest": soonest, "tags": perm_tags,
         })
+        # 중괄호 안에 따옴표를 겹쳐 쓰지 않는다(파이썬 3.12부터만 되는 문법).
+        locked_cls = ' class="row-locked"' if is_rev else ""
+        perm_tag_attr = esc(" ".join(perm_tags))
         matrix_rows.append(
-            f"<tr{' class=\"row-locked\"' if is_rev else ''} data-source='matrix {esc(uname)} {esc(udept)}' data-perm-tags='{esc(' '.join(perm_tags))}'>"
+            f"<tr{locked_cls} data-source='matrix {esc(uname)} {esc(udept)}' data-perm-tags='{perm_tag_attr}'>"
             f"<td class='pm-acct'>{_fmt_user_badge(uname, udept, urole_raw, prominent=True, compact=True)}<div class='pm-sub'>{status}</div></td>"
             + "".join(cells) + "</tr>"
         )
@@ -4747,12 +4752,14 @@ def render_recent_events(
         summary_ctx = _request_summary_context(group, primary)
         if burst_note:
             summary_ctx += f'<span class="burst-note">{burst_note}</span>'
+        # 중괄호 안에 같은 따옴표를 겹쳐 쓰지 않는다(파이썬 3.12부터만 되는 문법).
+        guess_badge = '<span class="stage-guess" title="방화벽에는 요청 번호가 없어 시각을 맞춰 연결했습니다">추정</span>'
         stages = "".join(
             f'<li class="request-stage">'
             f'<div class="request-stage-source"><span class="request-step-num">{idx}</span>{_fmt_source_badge(_display_source(item))}</div>'
             f'<div class="request-stage-result">{_fmt_event_type(item["event_type"], item.get("outcome"))}</div>'
             f'<div class="request-stage-info">{_fmt_ip_badge(item.get("device_ip"), alert=suspect(item))} '
-            f'{_event_line(item, detail_only=True)}{'<span class="stage-guess" title="방화벽에는 요청 번호가 없어 시각을 맞춰 연결했습니다">추정</span>' if item.get("estimated") else ""}</div>'
+            f'{_event_line(item, detail_only=True)}{guess_badge if item.get("estimated") else ""}</div>'
             f'<div class="request-stage-time"><span class="request-stage-meta-label">발생 시각</span>'
             f'{_fmt_log_time(item["event_ts_utc"])}</div>'
             f'<div class="request-stage-raw"><span class="request-stage-meta-label">원본 로그</span>'

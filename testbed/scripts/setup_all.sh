@@ -28,7 +28,7 @@ docker info >/dev/null 2>&1 || die "Docker 엔진에 연결 불가(Docker Deskto
 [ "$(docker info --format '{{.OSType}}')" = linux ] || die "Linux 컨테이너 모드가 아님"
 docker compose version >/dev/null 2>&1 || die "docker compose 없음"
 ok "Docker $(docker version --format '{{.Server.Version}}'), $(docker compose version --short)"
-PY=""; for p in python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' >/dev/null 2>&1 && { PY=$p; break; }; done
+PY=""; for p in python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,10) else 1)' >/dev/null 2>&1 && { PY=$p; break; }; done
 [ -n "$PY" ] || die "Python 3.10 이상 필요"; ok "Python $($PY -V 2>&1)"
 command -v node >/dev/null && ok "Node $(node -v) (브라우저 입구용)" || warn "Node.js 없음: localhost:18888 브라우저 입구만 사용 불가"
 ncpu=$(docker info --format '{{.NCPU}}'); mem=$(( $(docker info --format '{{.MemTotal}}') / 1048576 ))

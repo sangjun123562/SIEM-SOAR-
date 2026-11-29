@@ -1,0 +1,4 @@
+# 관제 서비스가 쓰는 외부 패키지. 표준 라이브러리만으로 돌아가는 부분이 대부분이고,
+# 관제 DB(PostgreSQL)에 붙을 때만 psycopg가 필요하다.
+# 설치: python -m pip install -r requirements.txt
+psycopg[binary]==3.2.6

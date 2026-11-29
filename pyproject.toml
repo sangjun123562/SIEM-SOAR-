@@ -1,0 +1,10 @@
+# 이 저장소는 패키지로 배포하지 않는다. 파이썬 최소 버전과 도구 설정만 적는다.
+[project]
+name = "capstone-siem-soar"
+version = "0.1.0"
+description = "캡스톤 시험망 SIEM·SOAR (수집기·탐지·관제 대시보드)"
+requires-python = ">=3.10"
+dependencies = ["psycopg[binary]==3.2.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
