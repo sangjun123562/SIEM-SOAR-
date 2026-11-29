@@ -1,9 +1,10 @@
 title: Repeated ERP Document Access Denials (RULE-ERP-DOC-DENIED-001)
 id: 9b2c1a4e-7f3d-4c8a-9e12-111000100004
 status: experimental
-description: Detects 3 or more denied document reads (403 forbidden or 404 not found) by the same logged-in username from the same trusted client_ip within a 300-second UTC window. Signals permission probing or document-ID guessing (IDOR) after a valid login.
+description: Detects 3 or more DISTINCT documents denied (403 forbidden or 404 not found) to the same logged-in username from the same trusted client_ip within a 300-second UTC window. Repeated denials of the same document_id count once, so reloading one forbidden page does not alert. Signals permission probing or document-ID guessing (IDOR) after a valid login.
 author: Role A (eldi)
 date: 2026-11-22
+modified: 2026-11-29
 references:
   - https://attack.mitre.org/techniques/T1213/
 tags:
@@ -24,12 +25,13 @@ detection:
       - 403
       - 404
     client_ip_trusted: true
-  condition: selection | count() by username, client_ip >= 3
+  condition: selection | count_distinct(document_id) by username, client_ip >= 3
   timeframe: 5m
 fields:
   - timestamp_utc
   - username
   - client_ip
+  - document_id
   - request_id
   - doc_level
   - doc_department
@@ -39,5 +41,6 @@ fields:
 falsepositives:
   - A new employee browsing a bookmarked document list after a department transfer (permissions not yet updated)
   - Stale links to documents that were removed (404)
+  - Logs without document_id (older format) fall back to http_path, so two paths pointing at one document would be counted twice
   - Automated integration tests (distinguished via ingest_mode=replay/synthetic)
 level: medium

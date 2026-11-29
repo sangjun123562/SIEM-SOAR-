@@ -67,6 +67,7 @@ def _make_doc_read(
     client_ip: str = "172.28.10.11",
     status: int = 403,
     trusted: bool = True,
+    document_id: str | None = None,
 ) -> NormalizedEvent:
     raw_line = json.dumps(
         {
@@ -75,6 +76,7 @@ def _make_doc_read(
             "username": username, "client_ip": client_ip, "peer_ip": "172.28.20.5",
             "client_ip_trusted": trusted, "request_id": f"doc-req-{idx}", "http_method": "GET",
             "http_path": f"/api/documents/{idx}", "status_code": status, "ingest_mode": "synthetic",
+            **({"document_id": document_id} if document_id else {}),
         }
     )
     _, norm = normalize_log_line(raw_line, source="erp", file_path="erp.jsonl", line_offset=idx * 100)
@@ -113,6 +115,36 @@ class DocumentAccessDenialDetectorTests(unittest.TestCase):
         self.assertEqual(len(incidents), 1)
         self.assertEqual(incidents[0].title, "Repeated document access denials: erin from 172.28.10.11")
         self.assertFalse(incidents[0].block_rule_eligible)
+
+    def test_same_document_refreshed_many_times_is_one_document(self) -> None:
+        # 권한 없는 문서 하나를 다섯 번 새로고침한 것은 탐색이 아니므로 경보가 없다.
+        same = "11111111-1111-1111-1111-111111111111"
+        events = [_make_doc_read(i, f"2026-11-22T02:00:0{i}Z", document_id=same) for i in range(5)]
+        self.assertEqual(detect_document_access_denials(events), [])
+
+    def test_three_different_documents_raise_one_alert_even_with_repeats(self) -> None:
+        # 문서 A를 두 번, 그 뒤 B·C를 한 번씩 → 서로 다른 문서 3건이므로 경보 1건.
+        ids = ["aaaa", "aaaa", "bbbb", "cccc"]
+        events = [
+            _make_doc_read(i, f"2026-11-22T02:00:0{i}Z", document_id=doc)
+            for i, doc in enumerate(ids)
+        ]
+        alerts = detect_document_access_denials(events)
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0].failure_count, 3)
+        # 근거는 문서마다 한 건씩만 들어간다(A의 두 번째 기록은 빠진다).
+        self.assertEqual(len(alerts[0].evidence_event_ids), 3)
+        self.assertEqual(alerts[0].evidence_event_ids[0], events[0].event_id)
+        self.assertEqual(alerts[0].evidence_event_ids[1], events[2].event_id)
+        # 로그 순서를 바꿔 읽어도 같은 경보가 나온다.
+        self.assertEqual(alerts, detect_document_access_denials(list(reversed(events))))
+
+    def test_document_id_wins_over_request_path(self) -> None:
+        # 경로가 달라도 같은 문서 번호면 한 건이다(경로에 군더더기가 붙는 경우).
+        same = "22222222-2222-2222-2222-222222222222"
+        events = [_make_doc_read(i, f"2026-11-22T02:00:0{i}Z", document_id=same) for i in range(3)]
+        self.assertNotEqual(events[0].http_path, events[1].http_path)
+        self.assertEqual(detect_document_access_denials(events), [])
 
 
 class LoginFailureDetectorTests(unittest.TestCase):
