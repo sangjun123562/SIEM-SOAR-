@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('crypto');
 const {Readable}=require('stream');
-const {authorize,createHandler}=require('./practice-reset.cjs');
+const {authorize,createHandler,adminsFromEnv}=require('./practice-reset.cjs');
 const config={enabled:true,username:'operator',secret:'test-only-secret'};
 const sign=s=>crypto.createHmac('sha256',config.secret).update(s).digest('hex');
 function credentials(exp=Math.floor(Date.now()/1000)+60){const p=`operator|${exp}`,t=Buffer.from(`${p}|${sign(p)}`).toString('base64url');return {headers:{origin:'http://127.0.0.1:8050',host:'127.0.0.1:18888',cookie:`soc_session=${t}`},form:new URLSearchParams({csrf_token:sign(`csrf|${t}`),confirm:'reset-practice-logs'})};}
@@ -47,3 +47,5 @@ test('ERP failure preserves SOC records and resumes collection',async()=>{
  assert.equal(r.calls.some(c=>c.at(-1).startsWith("INSERT INTO collector_offsets")&&c.at(-1).includes("'reset-request'")),false);
  assert.ok(r.calls.some(c=>c.at(-1)==="DELETE FROM collector_offsets WHERE source='__practice_reset'"));
 });
+
+test('admins come from SOC_USERS admin role only; legacy keys only as fallback',()=>{assert.deepEqual(adminsFromEnv({SOC_USERS:'eldi:admin:h1,sangjun:approver:h2,mg:analyst:h3'}),['eldi']);assert.deepEqual(adminsFromEnv({SOC_USERS:'a:admin:h,b:admin:h'}),['a','b']);assert.deepEqual(adminsFromEnv({SOC_ADMIN_USERS:'x, y'}),['x','y']);assert.deepEqual(adminsFromEnv({}),['soc-operator','admin1']);});

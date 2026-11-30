@@ -19,6 +19,12 @@ function authorize(headers, form, config, now=Math.floor(Date.now()/1000)) {
   const sign=s=>crypto.createHmac('sha256',config.secret).update(s).digest('hex');
   return equal(sig,sign(`${user}|${expiry}`)) && equal(form.get('csrf_token')||'',sign(`csrf|${token}`)) && form.get('confirm')==='reset-practice-logs';
 }
+// 계정은 SOC_USERS("이름:역할:해시",...)로 정한다. 초기화는 admin 역할만 허용한다(대시보드 role_can 'reset'과 같은 기준).
+// 옛 키(SOC_ADMIN_USERS/SOC_OPERATOR_USER)는 SOC_USERS가 없을 때만 쓴다.
+function adminsFromEnv(env) {
+  if (env.SOC_USERS) return String(env.SOC_USERS).split(',').map(x=>x.trim().split(':')).filter(p=>p.length>=3&&p[1]==='admin').map(p=>p[0]).filter(Boolean);
+  return String(env.SOC_ADMIN_USERS||((env.SOC_OPERATOR_USER||'soc-operator')+',admin1')).split(',').map(x=>x.trim()).filter(Boolean);
+}
 function createHandler(dockerBin, execute=execFile) {
   let busy=false;
   const docker=async (...args)=> {
@@ -88,7 +94,7 @@ function createHandler(dockerBin, execute=execFile) {
     let config;
     try { const [info]=JSON.parse(await docker('inspect','capstone-soc-dashboard'));
       const env=Object.fromEntries(info.Config.Env.map(entry=>{const at=entry.indexOf('=');return [entry.slice(0,at),entry.slice(at+1)];}));
-      config={enabled:env.SOC_ENABLE_PRACTICE_RESET==='1',admins:String(env.SOC_ADMIN_USERS||((env.SOC_OPERATOR_USER||'soc-operator')+',admin1')).split(',').map(x=>x.trim()).filter(Boolean),secret:env.SOC_SESSION_SECRET}; }
+      config={enabled:env.SOC_ENABLE_PRACTICE_RESET==='1',admins:adminsFromEnv(env),secret:env.SOC_SESSION_SECRET}; }
     catch {reply(503,'초기화 설정을 확인할 수 없습니다.');return true;}
     if(!authorize(req.headers,new URLSearchParams(body),config)){reply(403,'담당자 로그인 또는 요청 검증에 실패했습니다.');return true;}
     if(busy){reply(409,'초기화가 이미 진행 중입니다.');return true;}
@@ -100,4 +106,4 @@ function createHandler(dockerBin, execute=execFile) {
   }
   return {handle,isBusy:()=>busy};
 }
-module.exports={authorize,createHandler};
+module.exports={authorize,createHandler,adminsFromEnv};
