@@ -6,7 +6,7 @@
   열람 권한 요청은 ERP에서 하고, 검토·임시 부여·회수는 관제 대시보드에서 한다.
 - 관제는 수집·정규화 → 탐지(규칙 11개) → 사건 → 사람 승인 → 게이트웨이 차단·해제, 계정 잠금 해제, 비인가 IP 임시 허용, 보고서까지 구현했다.
   차단·잠금 기준은 [docs/security_rules.md](docs/security_rules.md)에 있다.
-- 핵심 흐름은 2026-11-20 A PC에서 실제 E2E 3회 연속 통과했다([10일 차 점검](testbed/DAY10_STATUS.md)). 이후 변경의 검증 범위와 알려진 한계는 [PROJECT_STATUS.md](PROJECT_STATUS.md)를 본다.
+- 핵심 흐름은 2026-11-20 A PC에서 실제 E2E 3회 연속 통과했다([작업 이력](docs/HISTORY.md)). 이후 변경의 검증 범위와 알려진 한계는 [PROJECT_STATUS.md](PROJECT_STATUS.md)를 본다.
 
 ## 1. 전체 접속 및 로그 흐름
 
@@ -45,7 +45,7 @@
 - 게이트웨이를 **조치 전용 내부망**(`internal: true`)에 한 번 더 연결하고, 관제 앱도 그 망에만 붙인다. 시험망(단말·Caddy·ERP)과 분리된다.
 - 2026-11-17 시험: 임시 내부망에 게이트웨이를 추가 연결했을 때 다른 컨테이너에서 ping·TCP 접속 성공(시험 후 망 삭제). → 이 방식으로 구현 가능.
 - 호스트 포트는 공개하지 않는다. 관제 앱(B, 별도 Compose 프로젝트)은 외부(external) 네트워크로 이 망에 붙는다.
-- **5일 차 구현(A):** 게이트웨이 내부 `http://10.250.30.2:8081`(조치망 인터페이스만 수신, 조치망 FORWARD 금지). 승인 기록·감사는 `gw_actions` 볼륨. [5일 차 점검](docs/archive/day-status/DAY5_STATUS.md)
+- **5일 차 구현(A):** 게이트웨이 내부 `http://10.250.30.2:8081`(조치망 인터페이스만 수신, 조치망 FORWARD 금지). 승인 기록·감사는 `gw_actions` 볼륨.
 - 성공 응답에 `applied_at_utc`·`released_at_utc`·`expired_at_utc` 등 필드가 추가될 수 있다(기존 필드 유지). `incident_id`·`approved_by`는 `[A-Za-z0-9._:-@]` 1~64자, 그 밖의 본문 필드는 400.
 
 ### 3-2. 인증
@@ -88,7 +88,7 @@
 - A 영향: client-A(172.28.10.11), client-B(172.28.10.12)로 컨테이너 이름 변경. Compose 서비스 키 client-test/client-ref와 IP는 유지하며 호출 스크립트를 맞췄다.
 - B 영향: 수집기의 예약 상태 및 부분 줄 경계 처리, 대시보드 초기화 버튼·조치 유예. 로그 이벤트/조치 API의 기존 필드 계약은 바꾸지 않는다.
 
-사용법과 검증 범위는 [브라우저 도구 설명](testbed/browser/README.md), [인수 기록](docs/archive/handoffs/2026-11-20-practice-reset-and-client-names.md)을 따른다.
+사용법과 검증 범위는 [브라우저 도구 설명](testbed/browser/README.md)을 따른다.
 
 ## 탐지 조회의 미래 시각 보호 (2026-11-27)
 
