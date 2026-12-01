@@ -13,8 +13,8 @@
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 핵심 흐름 (ERP 로그인 실패 → 사건 → 승인 → 시험 단말만 차단 → 해제·복구) | 구현·실제 통합 시험 통과 | [DAY10_STATUS](testbed/DAY10_STATUS.md), [core-e2e](docs/test-records.md#core-e2e) |
-| 시험망 (게이트웨이·Caddy HTTPS·ERP·분리된 ERP DB, internal 망) | 구현·실제 시험 통과 | [NETWORKS](testbed/NETWORKS.md), [archive/day-status](docs/archive/day-status/) |
+| 핵심 흐름 (ERP 로그인 실패 → 사건 → 승인 → 시험 단말만 차단 → 해제·복구) | 구현·실제 통합 시험 통과 | [HISTORY 11-20](docs/HISTORY.md), [core-e2e](docs/test-records.md#core-e2e) |
+| 시험망 (게이트웨이·Caddy HTTPS·ERP·분리된 ERP DB, internal 망) | 구현·실제 시험 통과 | [NETWORKS](testbed/NETWORKS.md), [HISTORY](docs/HISTORY.md) |
 | 수집·정규화 (replay/live 구분, 중복 방지, 로그 교체·깨진 줄 처리, 수집 오류 기록) | 구현·오프라인 시험 통과 | [b-16-fixes](docs/test-records.md#b-16-fixes) |
 | 탐지 규칙 11개 (로그인 3회·5회, 같은 IP 다계정, 자동 잠금, 비인가 IP, 실패 뒤 성공, 문서 열람 거부, ICMP 등) | 구현. 차단 가능 규칙은 BRUTE·IP-TOTAL 2개 | [security_rules](docs/security_rules.md), [c-work](docs/test-records.md#c-work) |
 | 조치 (IP 차단·해제, 계정 잠금 해제, 비인가 IP 임시 허용, 문서 임시 권한, 해제 감사) | 구현 | [DESIGN §3](DESIGN.md), [security_rules §2](docs/security_rules.md) |
@@ -34,8 +34,8 @@
 | 새 환경 재현 (`setup_all.sh`, 새 볼륨) | B PC, 2026-11-19 | Day3 29/0 · Day4 19/0 · Day5 26/0 · E2E 20/0 |
 | B 16건 수정 후 실제 E2E | A PC, main `4c1a935` 포함 | 21 pass / 0 fail, 종료 0 |
 | C 조사용 규칙 2개 실환경 | A PC, `verify_mg_rules.sh` | spray·multi-ip 각 11 pass / 0 fail, 차단 0건 |
-| 만료·재시작·금지 대상 거부 | A PC, 2026-11-19 | 통과 ([DAY6_7](docs/archive/day-status/DAY6_7_STATUS.md)) |
-| ERP 초기화 후 관제 증거 보존 | A PC, 2026-11-19 | 같은 `raw_id`·해시 조회 통과 ([DAY8](docs/archive/day-status/DAY8_STATUS.md)) |
+| 만료·재시작·금지 대상 거부 | A PC, 2026-11-19 | 통과 ([HISTORY 11-19](docs/HISTORY.md)) |
+| ERP 초기화 후 관제 증거 보존 | A PC, 2026-11-19 | 같은 `raw_id`·해시 조회 통과 ([HISTORY 11-19](docs/HISTORY.md)) |
 | 단위 시험 | main `c6f288a`, 2026-12-01 | Python 265건 통과(7 skip), Node 16건 통과 |
 
 ## 3. 알려진 한계 (프로젝트 종료 시점)
@@ -63,6 +63,6 @@
 | [docs/test-records.md](docs/test-records.md) | 시험 근거 |
 | [docs/decisions.md](docs/decisions.md) | 결정 기록 |
 | [docs/issues.md](docs/issues.md) | 문제 목록 |
-| [docs/archive/](docs/archive/) | 일차별 시험 기록·작업 인수 기록·시험 정답표 (보존용, 갱신하지 않음) |
+| [docs/HISTORY.md](docs/HISTORY.md) | 날짜별·역할별 작업 이력 (커밋 기준) |
 
 Notion: [프로젝트 메인](https://www.notion.so/41a57082929f80abb807d2be2d2af2aa)

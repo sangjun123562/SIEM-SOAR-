@@ -9,7 +9,17 @@ ERP 로그인 실패 반복 → 수집·정규화 → 탐지(경보) → 사건 
                                                                     (대조 단말은 차단 중에도 정상 접속)
 ```
 
-현재 상태와 검증 결과는 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 정리했다.
+## 문서 안내
+
+| 알고 싶은 것 | 문서 |
+|---|---|
+| 최종 상태·검증 결과·알려진 한계 | [PROJECT_STATUS.md](PROJECT_STATUS.md) |
+| 누가 언제 무엇을 했는지 | [docs/HISTORY.md](docs/HISTORY.md) |
+| 구조·조치 API 계약·보고서 설계 | [DESIGN.md](DESIGN.md) |
+| 팀 규칙(역할·안전·Git) | [TEAM_GUIDELINES.md](TEAM_GUIDELINES.md) |
+| 차단·잠금·승인 기준 / 로그 형식 | [docs/security_rules.md](docs/security_rules.md) · [docs/log_contract.md](docs/log_contract.md) |
+| 시험 근거 / 결정 이유 / 문제 목록 | [docs/test-records.md](docs/test-records.md) · [docs/decisions.md](docs/decisions.md) · [docs/issues.md](docs/issues.md) |
+| 새 PC 설치 / 망 구성 | [testbed/NEW_PC_SETUP.md](testbed/NEW_PC_SETUP.md) · [testbed/NETWORKS.md](testbed/NETWORKS.md) |
 
 ## 주요 기능
 
@@ -139,8 +149,7 @@ node testbed/browser/terminals.test.cjs               # Node 8건
 │   ├── client/ · web/         #   시험 단말, 임시 HTTP 서버
 │   ├── browser/               #   ERP 브라우저 입구 (127.0.0.1:18888)
 │   ├── scripts/               #   설치·검증 스크립트 (setup_all.sh, verify_*.sh)
-│   ├── NEW_PC_SETUP.md · NETWORKS.md
-│   └── DAY10_STATUS.md        #   최종 통합 시험(핵심 시연 3회 연속) 기록
+│   └── NEW_PC_SETUP.md · NETWORKS.md
 │
 └── docs/
     ├── security_rules.md      #   차단·잠금·승인 기준 (한 장 요약)
@@ -150,7 +159,7 @@ node testbed/browser/terminals.test.cjs               # Node 8건
     ├── test-records.md        #   시험·검증 근거
     ├── decisions.md           #   결정 기록 (왜 그렇게 정했는지)
     ├── issues.md              #   문제 목록 P01~P19
-    └── archive/               #   일차별 시험 기록·작업 인수 기록 (보존용)
+    └── HISTORY.md             #   날짜별·역할별 작업 이력 (커밋 기준)
 ```
 
 ## 팀
