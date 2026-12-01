@@ -4,7 +4,7 @@
 "왜 이렇게 했지?"를 다시 묻지 않기 위한 파일이며, 뒤집을 때는 지우지 말고
 새 항목으로 덮어쓴다(앞 항목에 "→ 이후 변경" 표시만 남긴다).
 
-현재 상태는 [PROJECT_STATUS.md](../PROJECT_STATUS.md), 시험 근거는
+최종 상태는 [PROJECT_STATUS.md](../PROJECT_STATUS.md), 시험 근거는
 [test-records.md](test-records.md), 열린 문제는 [issues.md](issues.md)에 있다.
 
 ---
@@ -21,7 +21,7 @@ ERP는 구매·결재 기능을 빼고 기관 통합 로그인 화면으로 간�
 사용자 결정. 메모리 상한 2GiB는 유지.
 
 **이유:** 대시보드가 CPU 제한에 걸려 화면마다 약 90ms씩 밀렸다.
-**영향:** [TEAM_GUIDELINES §4-8](../TEAM_GUIDELINES.md) 기준이 바뀌었다. 팀원 PC가
+**영향:** [TEAM_GUIDELINES §3-7](../TEAM_GUIDELINES.md) 기준이 바뀌었다. 팀원 PC가
 4개 예산을 감당하지 못하면 그 PC에서 낮춰 적용하고 기록한다. 과거 시험 기록의
 "2.0 초과" 서술은 당시 기준이므로 그대로 보존한다.
 
@@ -91,3 +91,13 @@ HIGH로 두 번 지적했다. (앞서 "교육 중에는 통일 유지" 결정이
 **영향:** 문서 구분은 `document_id`(없는 번호로 404가 난 경우도 들어 있다)를 쓰고,
 그 값이 없는 옛 로그는 요청 경로로 구분한다. Sigma 규칙의 condition도
 `count_distinct(document_id)`로 바꿨다.
+
+## 2026-12-01 프로젝트 종료 — 문서 정리
+
+README·PROJECT_STATUS·TEAM_GUIDELINES를 최종 결과 기준으로 다시 썼다. 일차별 시험 기록(`DAY4~9_STATUS`,
+`REVIEW16_A_STATUS`)·작업 인수 기록(`handoffs/`)·시험 정답표는 `docs/archive/`로 옮겼다. 최종 발표가 인용하는
+`testbed/DAY10_STATUS.md`는 제자리에 둔다. 발표 제작 지침(`presentation/`), 옛 초안(`docs/dashboard_spec.md`),
+구현하지 않은 설계(`docs/reporting/ai-draft-design.md`), 개인 도구 설정(`paseo.json`)은 삭제했다.
+
+**이유:** 진행 중 운영 문서(매일 10시 동기화, 담당별 할 일)가 끝난 프로젝트에서 현재 상태처럼 읽혔다.
+**영향:** 삭제한 파일은 Git 이력에 남는다. 보관 문서는 갱신하지 않는다.

@@ -20,8 +20,8 @@
 
 ## 2. Python 탐지 vs Wazuh (`wazuh-logtest v4.9.2`) 비교
 
-- Python 규칙: [src/soc/detector.py](../../src/soc/detector.py) (`RULE-ERP-LOGIN-BRUTE-001`, `DEFAULT_THRESHOLD=5`, `DEFAULT_WINDOW_SECONDS=300`)
-- Wazuh 규칙: [rules/wazuh/erp_login_rules.xml](../../rules/wazuh/erp_login_rules.xml) (`100101` level 5 → `100102` level 10, `frequency="5" timeframe="300"`)
+- Python 규칙: [src/soc/detector.py](../../../src/soc/detector.py) (`RULE-ERP-LOGIN-BRUTE-001`, `DEFAULT_THRESHOLD=5`, `DEFAULT_WINDOW_SECONDS=300`)
+- Wazuh 규칙: [rules/wazuh/erp_login_rules.xml](../../../rules/wazuh/erp_login_rules.xml) (`100101` level 5 → `100102` level 10, `frequency="5" timeframe="300"`)
 - 실제 `wazuh/wazuh-manager:4.9.2` (`/var/ossec/bin/wazuh-logtest`)에 동일 ERP JSON 5건 순차 입력 검증 완료:
   - 1~4회 실패: `id: '100101'` (level `5`, `firedtimes: 1..4`)
   - **5회 실패**: `id: '100102'` (level `10`, `frequency: '5'`, `mitre.id: ['T1110.001']`, `mitre.tactic: ['Credential Access']`, `mitre.technique: ['Password Guessing']`)
@@ -38,7 +38,7 @@
 
 ## 3. Sigma 룰 & MITRE ATT&CK 매핑
 
-- Sigma 룰 파일: [rules/sigma/erp_login_brute_force.yml](../../rules/sigma/erp_login_brute_force.yml)
+- Sigma 룰 파일: [rules/sigma/erp_login_brute_force.yml](../../../rules/sigma/erp_login_brute_force.yml)
 - **MITRE ATT&CK 매핑**:
   - **Tactic**: `Credential Access` (`TA0006`)
   - **Technique**: `Brute Force: Password Guessing` (`T1110.001`)

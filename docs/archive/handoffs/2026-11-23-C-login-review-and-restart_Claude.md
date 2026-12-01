@@ -51,7 +51,7 @@
 
 ## 공유 영향 · 다음 담당
 
-- **B:** `src/soc/`, `tests/`(B 소유)를 수정했다. 공유 계약(`docs/log_contract.md`, 조치 API)은 바꾸지 않았다. replay/live 분류는 [TEAM_GUIDELINES](../../TEAM_GUIDELINES.md) §5 규칙을 더 정확히 따르도록 바꾼 것이다. 수정 범위 확인을 부탁한다.
+- **B:** `src/soc/`, `tests/`(B 소유)를 수정했다. 공유 계약(`docs/log_contract.md`, 조치 API)은 바꾸지 않았다. replay/live 분류는 [TEAM_GUIDELINES](../../../TEAM_GUIDELINES.md) §5 규칙을 더 정확히 따르도록 바꾼 것이다. 수정 범위 확인을 부탁한다.
 - **A:** 실환경 시험 때 확인할 것
   1. 새 볼륨으로 설치한 직후 첫 로그인 실패 5회가 모두 `live`이고 승인 가능한지
   2. 수집기를 다시 켠 뒤 꺼진 동안의 기록은 `replay`, 켠 뒤 기록은 `live`인지
