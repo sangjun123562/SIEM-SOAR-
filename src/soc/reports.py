@@ -628,9 +628,14 @@ i.rp-g-na {display:inline-block;width:10px;height:10px;margin-right:6px;box-sizi
 .rp-ai-pre[hidden] {display:none}
 .rp-ai-note {margin:6px 0 0;min-height:0;font-size:13px;color:var(--text-2)}
 .rp-ai-note:empty {display:none}
+.rp-ai-done {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;padding:8px 12px;
+  background:var(--sunken);border:1px solid var(--line-soft);border-left:3px solid var(--accent);border-radius:6px}
+.rp-ai-done[hidden] {display:none}
+.rp-ai-done .rp-ai-note {margin:0;color:var(--text)}
 .rp-ai-card {margin-top:8px;padding:12px 14px;background:var(--sunken);border:1px solid var(--line-soft);border-left:3px solid var(--accent);
   border-radius:0 var(--radius-sm) var(--radius-sm) 0}
 .rp-ai-card[hidden] {display:none}
+.rp-ai-label {margin:10px 0 4px;font-size:12px;font-weight:600;color:var(--accent)}
 .rp-ai-cap {margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text-2)}
 .rp-ai-text {margin:0 0 10px;font-size:14px;line-height:1.7;color:var(--text);white-space:pre-wrap}
 .rp-ai-acts {display:flex;flex-wrap:wrap;gap:6px 8px}
@@ -1523,40 +1528,42 @@ def _soft_value(text):
     return f'<span class="rp-cell-val rp-soft">{html.escape(text)}</span>'
 
 
-# AI 초안은 입력칸을 바로 덮어쓰지 않는다. 입력칸 바로 아래에 '제안 카드'로 보여 주고, 사람이 바꾸기·덧붙이기·버리기를 고른다.
+# 버튼 하나로 핵심 판단·판단 근거 초안을 만들어 각 입력칸에 바로 넣는다(사용자 요청 2026-12-01).
+# 넣기 전 글은 기억해 두고 '되돌리기'로 복구한다. 저장·확정은 여전히 사람이 누른다.
+AI_FIELDS = ("summary", "assessment")   # AI 초안을 쓰는 칸. '필요한 결정·요청'은 사람이 쓴다.
 AI_BLOCK = (
     '<div class="rp-ai" data-ai-box>'
-    '<div class="rp-ai-row"><button type="button" class="rp-ai-btn" data-ai="summary"><span aria-hidden="true">✦</span> AI로 초안 만들기</button>'
-    '<span class="rp-ai-hint">숫자와 고정 용어만 보냅니다. 사건 제목·IP·계정명·로그 문장은 보내지 않습니다.</span>'
-    '<button type="button" class="rp-ai-btn is-quiet" data-ai-preview>보내는 내용 미리 보기</button></div>'
+    '<div class="rp-ai-row"><button type="button" class="rp-ai-btn" data-ai="both"><span aria-hidden="true">✦</span> AI로 초안 만들기 (핵심 판단·판단 근거)</button>'
+    '<button type="button" class="rp-ai-btn is-quiet" data-ai-preview>보내는 내용 미리 보기</button>'
+    '<span class="rp-ai-hint">숫자와 고정 용어만 보냅니다. 사건 제목·IP·계정명·로그 문장은 보내지 않습니다.</span></div>'
     '<pre class="rp-ai-pre" hidden></pre>'
-    '<p class="rp-ai-note" role="status" aria-live="polite"></p>'
-    '<div class="rp-ai-card" hidden>'
-    '<p class="rp-ai-cap"></p><p class="rp-ai-text"></p>'
-    '<div class="rp-ai-acts"><button type="button" class="rp-ai-btn" data-ai-act="replace">이 내용으로 바꾸기</button>'
-    '<button type="button" class="rp-ai-btn" data-ai-act="append">아래에 덧붙이기</button>'
-    '<button type="button" class="rp-ai-btn is-quiet" data-ai-act="discard">버리기</button></div></div></div>')
+    '<div class="rp-ai-done" hidden><p class="rp-ai-note" role="status" aria-live="polite"></p>'
+    '<button type="button" class="rp-ai-btn is-quiet" data-ai-undo>되돌리기</button></div>'
+    '<p class="rp-ai-note" data-ai-msg role="status" aria-live="polite"></p></div>')
 AI_SCRIPT = (
     '<script>(()=>{const form=document.getElementById("report-form"),box=form&&form.querySelector("[data-ai-box]");'
-    'if(!box)return;const area=form.elements.summary,flag=form.elements.ai_summary,make=box.querySelector("[data-ai]"),'
-    'note=box.querySelector(".rp-ai-note"),card=box.querySelector(".rp-ai-card"),cap=box.querySelector(".rp-ai-cap"),'
-    'text=box.querySelector(".rp-ai-text"),pre=box.querySelector(".rp-ai-pre"),peek=box.querySelector("[data-ai-preview]");let draft="";'
+    'if(!box)return;const fields=["summary","assessment"],make=box.querySelector("[data-ai]"),'
+    'note=box.querySelector("[data-ai-msg]"),done=box.querySelector(".rp-ai-done"),doneNote=done.querySelector(".rp-ai-note"),'
+    'undo=box.querySelector("[data-ai-undo]"),pre=box.querySelector(".rp-ai-pre"),peek=box.querySelector("[data-ai-preview]");let before=null;'
     'const post=(extra)=>{const body=new URLSearchParams(Object.assign({csrf_token:form.elements.csrf_token.value,week:form.elements.week.value,'
-    'kind:form.elements.kind.value,field:"summary"},extra||{}));return fetch("/reports/ai-draft",{method:"POST",body}).then(r=>r.json());};'
+    'kind:form.elements.kind.value,field:"both"},extra||{}));return fetch("/reports/ai-draft",{method:"POST",body}).then(r=>r.json());};'
     'peek.addEventListener("click",async()=>{if(!pre.hidden){pre.hidden=true;peek.textContent="보내는 내용 미리 보기";return;}'
     'try{const data=await post({preview:"1"});pre.textContent=data.ok?data.facts:(data.error||"미리 볼 수 없습니다.");pre.hidden=false;'
     'peek.textContent="미리 보기 닫기";}catch(e){note.textContent="미리 볼 수 없습니다.";}});'
-    'const apply=(append)=>{area.value=append&&area.value.trim()?area.value.trimEnd()+"\\n\\n"+draft:draft;flag.value="1";'
-    'area.dispatchEvent(new Event("input",{bubbles:true}));card.hidden=true;area.focus();'
-    'note.textContent="입력칸에 넣었습니다. 읽고 고친 뒤 \'초안 저장\'을 눌러야 저장됩니다.";};'
-    'box.querySelectorAll("[data-ai-act]").forEach(b=>b.addEventListener("click",()=>{const act=b.dataset.aiAct;'
-    'if(act==="discard"){card.hidden=true;note.textContent="";}else apply(act==="append");}));'
-    'make.addEventListener("click",async()=>{make.disabled=true;card.hidden=true;note.textContent="AI가 초안을 쓰는 중입니다…";'
+    'const put=(vals,flags)=>fields.forEach(f=>{const area=form.elements[f];area.value=vals[f];form.elements["ai_"+f].value=flags[f];'
+    'area.dispatchEvent(new Event("input",{bubbles:true}));'
+    'area.style.height="auto";area.style.height=Math.max(area.scrollHeight+2,80)+"px";});'
+    'undo.addEventListener("click",()=>{if(!before)return;put(before.vals,before.flags);before=null;done.hidden=true;'
+    'note.textContent="AI 초안을 넣기 전 글로 되돌렸습니다.";});'
+    'make.addEventListener("click",async()=>{make.disabled=true;done.hidden=true;note.textContent="AI가 핵심 판단과 판단 근거를 쓰는 중입니다…";'
     'try{const data=await post();'
-    'if(data.ok){draft=data.text;text.textContent=draft;'
-    'cap.textContent="AI 초안"+(data.checked?" · 글 속 숫자 "+data.checked+"개를 집계와 대조해 모두 일치":"")+" · 읽고 고쳐서 쓰세요"'
-    '+(area.value.trim()?" · 입력칸에 이미 글이 있어 바꾸거나 덧붙일 수 있습니다":"");'
-    'note.textContent="";card.hidden=false;card.querySelector("[data-ai-act=replace]").focus();}'
+    'if(data.ok){const t=data.texts||{},vals={},flags={};before={vals:{},flags:{}};'
+    'fields.forEach(f=>{before.vals[f]=form.elements[f].value;before.flags[f]=form.elements["ai_"+f].value;'
+    'vals[f]=t[f]||before.vals[f];flags[f]=t[f]?"1":before.flags[f];});put(vals,flags);'
+    'note.textContent="";doneNote.textContent="AI 초안을 핵심 판단과 판단 근거에 넣었습니다"'
+    '+((data.unmatched||[]).length?" · 집계에 없는 숫자 "+data.unmatched.join(", ")+" — 맞는지 확인하세요"'
+    ':(data.checked?" · 글 속 숫자를 집계와 대조해 모두 일치":""))'
+    '+" · 읽고 고친 뒤 \'초안 저장\'을 눌러야 저장됩니다.";done.hidden=false;form.elements.summary.focus();}'
     'else{note.textContent=data.error||"AI 초안을 만들지 못했습니다.";}}'
     'catch(e){note.textContent="AI 서비스에 연결하지 못했습니다. 직접 쓰셔도 됩니다.";}'
     'make.disabled=false;});})();</script>')
@@ -1647,8 +1654,9 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
     verdict_text = notes.get("summary", "").strip()
     if verdict_text:
         verdict = (f'<p class="rp-verdict">{esc(verdict_text)}</p>'
-                   + ('<p class="rp-list-meta">핵심 판단은 AI 초안을 바탕으로 사람이 고쳐 썼습니다.</p>'
-                      if ((report or {}).get("ai") or {}).get("summary") else ""))
+                   + (f'<p class="rp-list-meta">{"·".join(label for key, label in FIELDS if key in ((report or {}).get("ai") or {}))}'
+                      ' — AI 초안을 바탕으로 사람이 고쳐 썼습니다.</p>'
+                      if ((report or {}).get("ai") or {}) else ""))
     else:
         verdict = ('<p class="rp-verdict is-missing">핵심 판단이 아직 작성되지 않았습니다. '
                    f'아래 집계 기준으로는 조치 대기 {_fmt(open_counts.get("action", 0))}건, '
@@ -1700,14 +1708,14 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
     if editable and not finalized:
         parts = {}
         for name, label in FIELDS:
-            hint = {"summary": "이 보고서의 결론 1~3문장. 이 글이 보고서 첫 줄로 올라갑니다. 비우면 확정할 수 없습니다.",
+            hint = {"summary": "이 보고서의 결론. 이 글이 보고서 첫 줄로 올라갑니다. 비우면 확정할 수 없습니다.",
                     "assessment": "위 집계를 왜 이렇게 봤는지, 침해 가능성과 오탐 판단을 쓰세요.",
                     "opinion": "다른 팀이나 윗선에 요청하거나 결정받아야 할 일을 쓰세요."}.get(name, "")
             required = '<span class="rp-required" aria-hidden="true">*</span>' if name == "summary" else ""
             # required 속성은 쓰지 않는다. 브라우저가 '초안 저장'까지 막아서, 핵심 판단이 비면 초안도 못 저장했다. 확정만 서버가 막는다.
             aria_required = ' aria-required="true"' if name == "summary" else ""
             rows = 3
-            ai_block = AI_BLOCK if (ai_enabled and name == "summary") else ""
+            ai_block = AI_BLOCK if (ai_enabled and name == "assessment") else ""   # 버튼 하나, 판단 근거 아래
             parts[name] = (
                 f'<p><label for="report-{name}">{esc(label)}{required}</label>'
                 f'<textarea id="report-{name}" name="{name}" rows="{rows}" maxlength="2000" '
@@ -1720,9 +1728,11 @@ def report_body(week, report, snapshot, history, csrf, editable, message="", *, 
             f'<input type="hidden" name="week" value="{week}">'
             f'<input type="hidden" name="kind" value="{kind}">'
             f'<input type="hidden" name="csrf_token" value="{esc(csrf or "", quote=True)}">'
-            f'<input type="hidden" name="ai_summary" value="{1 if ((report or {}).get("ai") or {}).get("summary") else 0}">'
+            + "".join(f'<input type="hidden" name="ai_{f}" value="{1 if ((report or {}).get("ai") or {}).get(f) else 0}">'
+                      for f in AI_FIELDS)
             + parts["summary"]
-            + '<div class="rp-two">' + parts["assessment"] + parts["opinion"] + '</div>'
+            # 판단 근거도 AI 초안 카드가 붙어 길어지므로 두 칸 나란히 두지 않고 핵심 판단처럼 한 줄씩 쌓는다.
+            + parts["assessment"] + parts["opinion"]
             + '<div class="rp-actions">'
             '<button class="btn-ghost" name="intent" value="draft">초안 저장</button>'
             '<button class="btn-ghost" name="intent" value="collect">수치 다시 불러오기</button>'

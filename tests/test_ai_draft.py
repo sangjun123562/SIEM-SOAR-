@@ -15,7 +15,7 @@ from urllib.request import HTTPCookieProcessor, build_opener
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from soc.ai_draft import (AiConfig, AiError, DailyCap, RateLimiter, assert_safe_facts, build_facts, count_checked_numbers,
+from soc.ai_draft import (MAX_OUTPUT_CHARS, AiConfig, AiError, DailyCap, RateLimiter, assert_safe_facts, build_facts, count_checked_numbers,
                           extract_numbers, generate, invalid_numbers, preview, validate_output)
 from soc.dashboard import AuthConfig, DbDashboardStore, make_handler
 from soc.reports import ReportRepository, report_key, report_period
@@ -94,7 +94,7 @@ class PayloadSafetyTests(unittest.TestCase):
 
     def test_output_with_links_addresses_or_markup_is_discarded(self):
         for bad in ("자세한 내용은 https://evil.example 참고", "172.28.10.11 에서 발생했다", "<script>alert(1)</script>",
-                    "[클릭](http://x)", "연락은 a@b.com", "```code```", "가" * 800):
+                    "[클릭](http://x)", "연락은 a@b.com", "```code```", "가" * (MAX_OUTPUT_CHARS + 1)):
             with self.assertRaises(AiError, msg=bad):
                 validate_output(bad)
         self.assertEqual(validate_output("신규 사건 10건이 발생했다."), "신규 사건 10건이 발생했다.")
@@ -117,12 +117,13 @@ class SuggestionCardTests(unittest.TestCase):
     def test_layout_puts_assist_below_the_textarea_as_a_suggestion_card(self):
         from soc.reports import report_body
         page = report_body(WEEK, None, SNAPSHOT, [], "tok", True, ai_enabled=True)
-        area_end = page.index("</textarea>", page.index('id="report-summary"'))
+        area_end = page.index("</textarea>", page.index('id="report-assessment"'))
         box = page.index("data-ai-box")
-        self.assertGreater(box, area_end)                              # 입력칸 아래에 있다(라벨 옆 작은 버튼이 아니다)
-        self.assertLess(box, page.index('id="report-assessment"'))     # 다음 입력칸보다는 위
-        for needle in ('data-ai-act="replace"', 'data-ai-act="append"', 'data-ai-act="discard"', "rp-ai-card"):
-            self.assertIn(needle, page)
+        self.assertEqual(page.count('<div class="rp-ai" data-ai-box>'), 1)                 # 버튼 하나로 두 칸을 함께 쓴다
+        self.assertGreater(box, area_end)                              # 판단 근거 입력칸 아래에 있다
+        self.assertLess(box, page.index('id="report-opinion"'))        # 필요한 결정·요청보다는 위
+        self.assertIn("data-ai-undo", page)                            # 바로 넣되 되돌리기를 준다
+        self.assertNotIn("rp-ai-card", page.split("<style")[0] + page.split("</style>")[-1])  # 제안 카드 단계는 없다
         self.assertNotIn("confirm(", page)                             # 팝업으로 묻지 않는다
         off = report_body(WEEK, None, SNAPSHOT, [], "tok", True, ai_enabled=False)
         self.assertNotIn("data-ai-box", off)
@@ -166,11 +167,29 @@ class GenerateTests(unittest.TestCase):
             generate(self.CONFIG, SNAPSHOT, WEEK, "weekly", transport=lambda body: openai_reply("신규 사건이 99건이었다."))
         self.assertIn("집계와 맞지 않아", str(caught.exception))
 
+    def test_lenient_draft_allows_small_counts_and_flags_other_numbers(self):
+        from soc.ai_draft import draft
+        text, bad = draft(self.CONFIG, SNAPSHOT, WEEK, "weekly",
+                          transport=lambda body: openai_reply("네 개 출처 중 4곳을 확인했습니다."))
+        self.assertEqual(bad, [])                                   # 0~10 개수는 허용
+        calls = []
+        text, bad = draft(self.CONFIG, SNAPSHOT, WEEK, "weekly",
+                          transport=lambda body: calls.append(1) or openai_reply("사건이 987건 발생했습니다."))
+        self.assertEqual((text, bad, len(calls)), ("사건이 987건 발생했습니다.", ["987"], 2))  # 버리지 않고 표시
+
     def test_bad_shapes_and_unsupported_field_are_reported(self):
         with self.assertRaises(AiError):
             generate(self.CONFIG, SNAPSHOT, WEEK, "weekly", transport=lambda body: {"unexpected": 1})
         with self.assertRaises(AiError):
-            generate(self.CONFIG, SNAPSHOT, WEEK, "weekly", field="assessment", transport=lambda body: openai_reply("x"))
+            generate(self.CONFIG, SNAPSHOT, WEEK, "weekly", field="opinion", transport=lambda body: openai_reply("x"))
+
+    def test_assessment_field_is_supported(self):
+        """판단 근거 칸도 초안을 만들 수 있다(버튼 하나가 핵심 판단과 함께 부른다)."""
+        sent = []
+        text = generate(self.CONFIG, SNAPSHOT, WEEK, "weekly", field="assessment",
+                        transport=lambda body: sent.append(body) or openai_reply("판단 근거를 확인했습니다."))
+        self.assertEqual(text, "판단 근거를 확인했습니다.")
+        self.assertIn("근거", json.loads(sent[0])["messages"][1]["content"])
 
 
 class HttpTests(unittest.TestCase):
@@ -219,7 +238,8 @@ class HttpTests(unittest.TestCase):
             editor = self._login(base)
             with editor.open(base + "/reports?week=2026-11-23") as response:
                 page = response.read().decode()
-            self.assertIn('data-ai="summary"', page)
+            self.assertIn('data-ai="both"', page)                   # 버튼은 하나(핵심 판단·판단 근거 함께)
+            self.assertEqual(page.count('<div class="rp-ai" data-ai-box>'), 1)
             token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
             post = lambda client, tok: client.open(base + "/reports/ai-draft", urlencode(
                 {"csrf_token": tok, "week": "2026-11-23", "kind": "weekly", "field": "summary"}).encode())
@@ -243,6 +263,22 @@ class HttpTests(unittest.TestCase):
                 post(viewer, token)
             self.assertEqual(denied.exception.code, 403)
             denied.exception.close()
+
+    def test_one_button_drafts_summary_and_assessment_together(self):
+        _, base = self._server()
+        env = {"SOC_AI_ENABLED": "1", "SOC_AI_API_KEY": "sk-test"}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch("soc.dashboard.ai_draft_lenient",
+                           side_effect=lambda c, s, w, k, f: (f"{f} 초안", ["99"] if f == "assessment" else [])) as stub, \
+                mock.patch("soc.dashboard._AI_LIMITER", RateLimiter(limit=3)):
+            editor = self._login(base)
+            token = self._token(editor, base)
+            with editor.open(base + "/reports/ai-draft", urlencode(
+                    {"csrf_token": token, "week": "2026-11-23", "kind": "weekly", "field": "both"}).encode()) as response:
+                data = json.loads(response.read())
+            self.assertEqual(data["texts"], {"summary": "summary 초안", "assessment": "assessment 초안"})
+            self.assertEqual(data["unmatched"], ["99"])          # 버리지 않고 '확인 필요' 숫자로 알려 준다
+            self.assertEqual([call.args[4] for call in stub.call_args_list], ["summary", "assessment"])
 
     def test_ai_usage_is_recorded_on_the_saved_report_and_shown_to_readers(self):
         storage, base = self._server()
