@@ -54,7 +54,7 @@ from .login_access import LoginAccessClient, LoginAccessError
 from .normalizer import normalize_log_line
 from .repository import FOLLOWUP_LOGIN_MINUTES, FollowupLoginSuccess, SocRepository, is_lock_denied_failure
 from .ai_draft import (AiConfig, AiError, DailyCap, RateLimiter, count_checked_numbers, generate as ai_generate,
-                       preview as ai_preview)
+                       draft as ai_draft_lenient, preview as ai_preview)
 from .reports import (_title_parts, demo_banner, FIELDS as REPORT_FIELDS, KST, ReportRepository, calculated_draft, followup_freeze, period_end,
                       report_body, report_key, report_period, standalone_page, validate_followup_change, validate_followup_new, weekly_snapshot)
 from .storage import PostgresSocStorage, SocStorage
@@ -6017,7 +6017,7 @@ def make_handler(
                     if not ReportRepository(store.storage).save(
                         report_key(week, kind), user, result == "final",
                         {"notes": notes, "snapshot": snapshot,
-                         "ai": {"summary": True} if form.get("ai_summary", ["0"])[0] == "1" else {}},
+                         "ai": {f: True for f in ("summary", "assessment") if form.get(f"ai_{f}", ["0"])[0] == "1"}},
                     ):
                         result = "locked"
                 except Exception as exc:
@@ -6054,7 +6054,8 @@ def make_handler(
                 log = logging.getLogger("soc.ai")
                 if form.get("preview", [""])[0] == "1":      # 보내기 전에 실제 전송 내용을 보여 준다. 외부 호출은 없다.
                     try:
-                        reply(HTTPStatus.OK, {"ok": True, "facts": ai_preview(_report_snapshot(store, week, kind), week, kind, field)})
+                        reply(HTTPStatus.OK, {"ok": True, "facts": ai_preview(_report_snapshot(store, week, kind), week, kind,
+                                                                              "summary" if field == "both" else field)})
                     except AiError as exc:
                         reply(HTTPStatus.OK, {"ok": False, "error": str(exc)})
                     return
@@ -6067,9 +6068,19 @@ def make_handler(
                     reply(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"오늘 AI 초안 사용 한도({config.daily_limit}회)를 모두 썼습니다."})
                     return
                 try:
-                    text = ai_generate(config, _report_snapshot(store, week, kind), week, kind, field)
-                    log.info("ai_draft user=%s kind=%s week=%s field=%s result=ok", user, kind, week, field)
-                    reply(HTTPStatus.OK, {"ok": True, "text": text, "checked": count_checked_numbers(text)})
+                    snapshot = _report_snapshot(store, week, kind)
+                    if field == "both":   # 버튼 하나로 핵심 판단·판단 근거를 함께 만든다. 하나라도 실패하면 둘 다 쓰지 않는다.
+                        # 느슨한 판정: 집계에 없는 숫자가 남아도 버리지 않고 '확인 필요'로 표시해 사람이 확인한다.
+                        results = {f: ai_draft_lenient(config, snapshot, week, kind, f) for f in ("summary", "assessment")}
+                        texts = {f: r[0] for f, r in results.items()}
+                        unmatched = sorted({n for r in results.values() for n in r[1]}, key=lambda n: float(n))
+                        log.info("ai_draft user=%s kind=%s week=%s field=%s result=ok", user, kind, week, field)
+                        reply(HTTPStatus.OK, {"ok": True, "texts": texts, "unmatched": unmatched,
+                                              "checked": sum(count_checked_numbers(t) for t in texts.values())})
+                    else:
+                        text = ai_generate(config, snapshot, week, kind, field)
+                        log.info("ai_draft user=%s kind=%s week=%s field=%s result=ok", user, kind, week, field)
+                        reply(HTTPStatus.OK, {"ok": True, "text": text, "checked": count_checked_numbers(text)})
                 except AiError as exc:
                     log.info("ai_draft user=%s kind=%s week=%s field=%s result=rejected", user, kind, week, field)
                     reply(HTTPStatus.OK, {"ok": False, "error": str(exc)})

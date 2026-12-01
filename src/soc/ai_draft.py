@@ -12,6 +12,7 @@
 5. 사용자당 분당 한도와 서버 전체 일일 한도로 비용과 남용을 묶는다.
 """
 import json
+import logging
 import os
 import re
 import threading
@@ -26,7 +27,7 @@ API_URL = "https://api.openai.com/v1/chat/completions"
 DEFAULT_MODEL = "gpt-4o-mini"
 RATE_LIMIT_PER_MINUTE = 3
 DEFAULT_DAILY_LIMIT = 50
-MAX_OUTPUT_CHARS = 700
+MAX_OUTPUT_CHARS = 1400
 SEVERITY_WORDS = {"critical": "긴급", "high": "높음", "medium": "중간", "low": "낮음", "info": "정보"}
 INGEST_WORDS = {"ok": "이상 없음", "gap": "공백 의심", "sparse": "활동 적음", "no_data": "구분 불가"}
 ACTION_WORDS = {"applied": "적용", "released": "적용 후 해제", "expired": "적용 후 만료", "pending": "확인 대기",
@@ -230,17 +231,29 @@ SYSTEM_RULES = (
     "2) 침해 여부를 단정하지 않는다. 확정할 수 없는 것은 '확인 필요'라고 쓴다.\n"
     "3) '집계 불가'나 '산출 대상 없음'인 항목은 0건이라고 쓰지 말고 그대로 밝힌다.\n"
     "4) 링크, 주소, IP, 이메일, 코드는 쓰지 않는다.\n"
-    "5) 보고서 문체로 쓴다. 문장 끝은 '~했다', '~이다', '~필요하다' 같은 평서형으로 한다.\n"
+    "5) 보고서 문체의 존댓말로 쓴다. 문장 끝은 '~했습니다', '~입니다', '~필요합니다'처럼 '-습니다/-ㅂ니다'로 맺는다. "
+    "'~했다', '~이다' 같은 평서형이나 반말은 쓰지 않는다.\n"
     "6) 처리해야 할 일은 JSON의 미결 사건과 미확정 차단 숫자를 근거로 구체적으로 쓴다.\n"
     "7) 마크다운, 제목, 목록 기호 없이 본문만 출력한다.\n"
     "8) 용어 뜻: '차단 시간 중 같은 IP의 로그인 성공'이 0이면 관측한 범위에서 차단이 우회되지 않았다는 뜻이고(우회가 없다고 "
     "확정하는 것은 아님), 0보다 크면 확인 필요라고 쓴다. 이 숫자로 '효과가 제한적'이라고 해석하지 않는다.\n"
     "9) '재생·합성 근거라 집계에서 뺀 사건'은 제외한 건수일 뿐이므로 위험 판단의 근거로 쓰지 않는다. "
     "'활동 적음'은 이상이 아니라 원래 뜸한 출처라는 뜻이다.\n"
-    "10) JSON에 없는 원인이나 영향을 추측하지 않는다.")
+    "10) JSON에 없는 원인이나 영향을 추측하지 않는다.\n"
+    "11) 숫자(아라비아 숫자)는 JSON에 있는 값을 그대로 옮길 때만 쓴다. 순서·개수·문단 번호(1), 첫째, 2가지, 3단계 등)는 "
+    "숫자로 쓰지 말고 '가장 먼저', '다음으로', '마지막으로', '두 가지'처럼 한글 말로 쓴다. 합계·차이·비율을 새로 계산하지 않는다.")
 
 FIELD_TASKS = {
-    "summary": "이 기간의 핵심 판단을 1~3문장으로 쓰세요. 무슨 일이 있었는지, 위험한지, 사람이 지금 할 일이 있는지가 들어가야 합니다.",
+    "summary": ("이 기간의 핵심 판단을 두 문단, 모두 5~8문장으로 자세히 쓰세요. "
+                "첫 문단에는 사건 규모(전체·신규·미결)와 심각도별 분포, 출처별 수집 상태, 차단 조치 결과(적용·해제·만료·실패 등)를 "
+                "JSON 숫자로 짚어 무슨 일이 있었는지 설명합니다. "
+                "둘째 문단에는 지금 위험한지에 대한 판단과 그 근거, 더 확인해야 할 부분, 담당자가 지금 할 일을 우선순위대로 씁니다. "
+                "두 문단 사이는 빈 줄 하나로 나눕니다."),
+    "assessment": ("위 집계를 왜 그렇게 판단했는지 근거를 5~8문장으로 자세히 쓰세요. "
+                   "탐지 규칙별 경보 수와 심각도, 차단 시간 중 같은 IP의 로그인 성공 수, 수집 공백 여부, "
+                   "재생·합성으로 제외한 사건 수를 JSON 숫자로 짚어, 침해 가능성을 어느 정도로 보는지와 "
+                   "오탐·미탐 가능성, 그리고 근거가 부족해 확인이 필요한 부분을 각각 밝힙니다. "
+                   "결론을 다시 요약하지 말고 판단의 이유만 씁니다."),
 }
 
 
@@ -268,7 +281,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def call_api(config, system, user, transport=None):
     """OpenAI Chat Completions 한 번 호출. transport 는 시험에서 가짜로 바꾸는 자리다."""
-    body = json.dumps({"model": config.model, "max_completion_tokens": 600, "store": False,
+    body = json.dumps({"model": config.model, "max_completion_tokens": 1200, "store": False,
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
     if transport is not None:
         return transport(body)
@@ -296,8 +309,12 @@ def _text_of(data):
         raise AiError("AI 응답 형식을 읽지 못했습니다.") from None
 
 
-def generate(config, snapshot, week, kind, field="summary", transport=None):
-    """초안 한 번 만들기. 숫자 검증에 실패하면 한 번 더 시도하고, 그래도 안 되면 버린다."""
+SMALL_NUMBERS = {str(n) for n in range(11)}   # '네 개 출처', '두 가지' 같은 개수·순서는 집계에 없어도 허용한다.
+
+
+def draft(config, snapshot, week, kind, field="summary", transport=None):
+    """초안 만들기(느슨한 판정). 집계에 없는 숫자가 있으면 한 번 다시 쓰게 하고, 그래도 남으면 버리지 않고
+    (글, 어긋난 숫자 목록)으로 돌려준다. 화면은 그 숫자를 '확인 필요'로 표시하고 사람이 확인한다."""
     if field not in FIELD_TASKS:
         raise AiError("아직 이 칸은 AI 초안을 지원하지 않습니다.")
     facts = build_facts(snapshot, week, kind)
@@ -308,7 +325,17 @@ def generate(config, snapshot, week, kind, field="summary", transport=None):
         text = validate_output(_text_of(call_api(config, system, user, transport)))
         if not text:
             raise AiError("AI가 빈 답을 보냈습니다. 다시 시도하세요.")
-        bad = invalid_numbers(text, facts)
+        bad = [n for n in invalid_numbers(text, facts) if n not in SMALL_NUMBERS]
         if not bad:
-            return text
-    raise AiError("AI 초안의 숫자가 집계와 맞지 않아 쓰지 않았습니다. 다시 시도해 주세요.")
+            return text, []
+        # 원인 파악용: 어긋난 숫자만 남긴다(글 내용은 남기지 않는다).
+        logging.getLogger("soc.ai").warning("ai_draft field=%s mismatched_numbers=%s", field, ",".join(bad[:10]))
+    return text, bad
+
+
+def generate(config, snapshot, week, kind, field="summary", transport=None):
+    """엄격한 판정. 집계에 없는 숫자가 남으면 버린다(단독 칸 호출·시험용)."""
+    text, bad = draft(config, snapshot, week, kind, field, transport)
+    if bad:
+        raise AiError("AI 초안의 숫자가 집계와 맞지 않아 쓰지 않았습니다. 다시 시도해 주세요.")
+    return text
