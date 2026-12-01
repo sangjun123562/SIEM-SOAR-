@@ -56,4 +56,4 @@
 - 시험 승인 ID는 사람이 직접 실행한 격리 시험이며 관제 앱의 인증된 사람 승인이 아니다.
 - 시험 단말 차단 중에는 같은 단말을 경유하는 localhost:18888 브라우저 입구도 끊긴다.
 - 조치망 통신은 internal bridge 위의 평문 HTTP + Bearer 토큰이다. HMAC·TLS는 미적용.
-- B 연결 방법: [docs/handoffs/day5-A-action-api.md](../docs/handoffs/day5-A-action-api.md).
+- B 연결 방법: [docs/handoffs/day5-A-action-api.md](../handoffs/day5-A-action-api.md).

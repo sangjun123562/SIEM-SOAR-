@@ -32,9 +32,9 @@ B PC 수치는 B가 보고한 값이며 A가 직접 실행한 결과가 아니�
 
 ## 재현 절차
 
-[NEW_PC_SETUP.md](NEW_PC_SETUP.md) — `bash testbed/scripts/setup_all.sh --check` → `bash testbed/scripts/setup_all.sh` → 검증 스크립트.
+[NEW_PC_SETUP.md](../../../testbed/NEW_PC_SETUP.md) — `bash testbed/scripts/setup_all.sh --check` → `bash testbed/scripts/setup_all.sh` → 검증 스크립트.
 B PC 첫 실행에서 발견된 Windows 경로 문제(PR #19)와 e2e 로그인 순서 문제(PR #20)를 수정했다.
 
 ## 후속 확인 (2026-11-20)
 
-[B의 E2E·규칙 비교 보고](../docs/handoffs/day9-B-detection-comparison-and-bpc-e2e.md)로 위 대기 항목을 갱신했다. A가 B 시험을 직접 실행한 것으로 해석하지 않는다. [10일 차 A PC 3회 연속 시험](DAY10_STATUS.md)은 별도 실행 결과다.
+[B의 E2E·규칙 비교 보고](../handoffs/day9-B-detection-comparison-and-bpc-e2e.md)로 위 대기 항목을 갱신했다. A가 B 시험을 직접 실행한 것으로 해석하지 않는다. [10일 차 A PC 3회 연속 시험](../../../testbed/DAY10_STATUS.md)은 별도 실행 결과다.

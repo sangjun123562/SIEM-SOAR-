@@ -55,4 +55,4 @@ KST 실행 구간: 2026-11-20 08:57:50~09:00:42. 3회차는 UTC 자정 경계도
 - 최종 구성도·발표 자료·수동 승인 리허설·영상 인수는 남음.
 - 새 업무 요청·업무 권한 검사는 확장 초안이며 이번 시험 대상이 아님.
 - 이번 E2E는 기존 Day6~8 재시도·만료·장애·초기화 시험이나 rotation/truncate 전체 시험의 대체가 아님.
-- [B PC Day9 보고](../docs/handoffs/day9-B-detection-comparison-and-bpc-e2e.md)는 별도 PC 수행 결과. Wazuh는 logtest 비교 범위이며 상시 운영·Active Response 검증이 아님.
+- [B PC Day9 보고](../docs/archive/handoffs/day9-B-detection-comparison-and-bpc-e2e.md)는 별도 PC 수행 결과. Wazuh는 logtest 비교 범위이며 상시 운영·Active Response 검증이 아님.

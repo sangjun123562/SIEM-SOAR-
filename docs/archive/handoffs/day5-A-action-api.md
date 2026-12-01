@@ -1,7 +1,7 @@
 # 5일 차 A → B 인수인계 — 조치 API 완료와 연결 요청
 
 - 담당: A / 브랜치: `eldi`
-- 실행 구분: 격리 시험망 실제 실행(차단·해제 26/26, 만료·재시작 15/15). 상세: [testbed/DAY5_STATUS.md](../../testbed/DAY5_STATUS.md)
+- 실행 구분: 격리 시험망 실제 실행(차단·해제 26/26, 만료·재시작 15/15). 상세: [testbed/DAY5_STATUS.md](../day-status/DAY5_STATUS.md)
 
 ## 1. A가 완료한 것
 - 주소: `http://10.250.30.2:8081` — 조치망 `capstone-a_action_net`(internal) 안에서만 접속, 호스트 포트 없음.

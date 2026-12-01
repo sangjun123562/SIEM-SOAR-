@@ -1,15 +1,23 @@
 # 시험·검증 기록
 
-[PROJECT_STATUS.md](../PROJECT_STATUS.md) §1의 긴 근거를 항목별로 옮겨 둔 파일이다.
-현황 표에는 한 줄 상태만 두고, 무엇을 어떻게 확인했는지는 여기에 적는다.
+항목별로 무엇을 어떻게 확인했는지 남긴 파일이다. 최종 요약은 [PROJECT_STATUS.md](../PROJECT_STATUS.md) §2에 있다.
 
 **원칙: PR 생성 ≠ 병합 ≠ 배포 ≠ 시험 통과 ≠ 인수 완료.**
 과거 버전 시험을 새 커밋 시험으로 바꾸어 쓰지 않는다. "미확인"은 불합격 확정과 다르다.
 
-기준 main: `4c1a935`(B PR #31·#34, A PR #32, C PR #35 병합 포함) 시점 기록이다.
-문서가 main에 있다고 해서 팀원 PC 적용·시험 통과가 완료되는 것은 아니다.
+각 항목은 **적힌 시점·커밋 기준 기록**이다. 항목 안의 "다음 행동"은 당시 계획이며, 프로젝트 종료(2026-12-01) 시점에
+남은 일은 [PROJECT_STATUS.md](../PROJECT_STATUS.md) §3 "알려진 한계"로 정리했다. 일차별 원본 기록은 [archive/](archive/)에 있다.
 
 ---
+
+## final-unit-tests
+
+**프로젝트 종료 시점 단위 시험 (2026-12-01)**
+
+**코드·PR:** main `c6f288a`(PR #70까지 병합: 연습 초기화 관리자 목록을 `SOC_USERS` admin에서 읽기, AI 초안 두 칸 채우기 포함).
+
+**검증:** 호스트 Python에서 `python -m unittest discover -s tests -p "test_*.py"` 265건 통과(7 skip), 종료 0.
+`node testbed/browser/practice-reset.test.cjs` 8건, `node testbed/browser/terminals.test.cjs` 8건 통과. 합성·메모리 DB·가짜 조치 API 기준이며 실제 시험망 E2E는 이 시점에 다시 돌리지 않았다.
 
 ## dashboard-split
 
@@ -65,7 +73,7 @@
 
 **C 작업**
 
-**코드·PR:** [PR #35](https://github.com/sangjun123562/SIEM-SOAR-/pull/35) main 병합(`4c1a935`): 탐지 규칙 2개 추가(조사용·차단 불가), 400 제외·성공이 실패 묶음을 끊는 집계 변경. **[PR #40](https://github.com/sangjun123562/SIEM-SOAR-/pull/40) main 병합(`cfa6ae2`)**: 실패 3~4회 뒤 같은 IP·다른 IP 로그인 성공을 주의 사건 2종으로 표시(조사용·차단 불가, 5회 경보 근거 재사용 안 함), 수집기 재시작 시 줄 단위 replay/live 분류(시작 전 줄 replay, 시작 후·시작 때 없던 파일 줄 live), 사건 상세 근거 표 "결과" 칸. [인수 기록](handoffs/2026-11-23-C-login-review-and-restart_Claude.md).
+**코드·PR:** [PR #35](https://github.com/sangjun123562/SIEM-SOAR-/pull/35) main 병합(`4c1a935`): 탐지 규칙 2개 추가(조사용·차단 불가), 400 제외·성공이 실패 묶음을 끊는 집계 변경. **[PR #40](https://github.com/sangjun123562/SIEM-SOAR-/pull/40) main 병합(`cfa6ae2`)**: 실패 3~4회 뒤 같은 IP·다른 IP 로그인 성공을 주의 사건 2종으로 표시(조사용·차단 불가, 5회 경보 근거 재사용 안 함), 수집기 재시작 시 줄 단위 replay/live 분류(시작 전 줄 replay, 시작 후·시작 때 없던 파일 줄 live), 사건 상세 근거 표 "결과" 칸. [인수 기록](archive/handoffs/2026-11-23-C-login-review-and-restart_Claude.md).
 
 **검증:** PR #35: 최신 main 단위 41건 중 40통과·1건 건너뜀, E2E 1회 통과(위 b-16-fixes 참고). **새 규칙 2개를 A PC 실환경(실제 로그인 실패 트래픽)에서 시험해 통과**(UTC 04:11~04:12, `testbed/scripts/verify_mg_rules.sh` spray·multi-ip 각 11 pass/0 fail, 요청 9건): 조사용 사건 생성, 승인 시도는 거부, 게이트웨이 조치 기록 증가 0, 차단 규칙 0, 대조 단말 정상. PR #40: 병합 후 main 단위 89건 중 88통과·1건 건너뜀(Python 3.12·3.14), 오프라인 재검증 6통과·1 OPEN(#4, 기존과 동일). **실환경 시험은 미실행.** B 소유 파일 수정 범위는 PR #40 본문과 인수 기록에 기록, B 확인 대기.
 
@@ -79,7 +87,7 @@
 
 **검증:** Python 48건 중 47통과/1 skip, Node 6통과. 별도 PostgreSQL 시험 DB에서 3.534초/HTTP200·시험행 0·기존 DB 보존. 운영 DB를 자동 초기화한 측정과 구분.
 
-**다음 행동:** 병합 상태는 PR에서 확인하며 다른 PC 적용·README 재현은 별도 확인. [인수](handoffs/2026-11-20-practice-reset-and-client-names.md).
+**다음 행동:** 병합 상태는 PR에서 확인하며 다른 PC 적용·README 재현은 별도 확인. [인수](archive/handoffs/2026-11-20-practice-reset-and-client-names.md).
 
 ## erp-documents
 
